@@ -1,8 +1,16 @@
 # PS5 AI Kernels
 
-Int8 GPU kernels for running AI models on a PS5 Pro under Linux, and an engine that runs a 95B model at 46 to 49 tokens per second.
+**A 95-billion-parameter AI model, sized for a data centre GPU, writing at 47 tokens per second on a games console.**
 
-The PS5 Pro's GPU has int8 matrix instructions that other RDNA 2 chips do not have. As far as I know, these are the first language-model kernels written for them. If you know of earlier ones, open an issue and I will link them.
+![Speed on one PS5 Pro. 95B model writing: 3.1 tok/s with stock llama.cpp, 46.6 with this repo. Mistral 7B reading a 4,096-token prompt: 1,024 tok/s stock, 6,676 with this repo.](docs/speed.svg)
+
+The model file is 60 GB. The PS5 Pro's GPU can use 15. It should not fit, and it doesn't: most of the model stays on the SSD, and the engine pulls in the parts it needs while it is writing. The parts it streams are the original 4-bit weights, not a 2-bit squeeze.
+
+The other half of this repo is a set of kernels for the PS5 Pro's int8 matrix instructions, which other RDNA 2 chips do not have. With them, a 4,096-token prompt that took 4 seconds now takes **0.6**.
+
+As far as I know, these are the first language-model kernels for that hardware. If you know of earlier ones, open an issue and I will link them.
+
+There are trade-offs, and I list them: [read this before quoting the numbers](#read-this-before-quoting-the-numbers). To try it yourself, start with [how to run it](docs/reproduce.md).
 
 By **obl1vn**. Code is GPL-3.0.
 
@@ -142,13 +150,13 @@ If you want to help or have a model to suggest, open an issue.
 - **[Borchev](https://github.com/Borchev/mesa_viola_support)** published the PS5 Pro's int8 instructions and a Mesa patch for them. None of the int8 work here would exist without that.
 - **[llama.cpp and ggml](https://github.com/ggml-org/llama.cpp)**: the engine is built on them.
 - **[Mesa](https://www.mesa3d.org/)**, **[ps5-linux](https://github.com/ps5-linux)** and **[PS5 Bazzite Deck](https://github.com/VivaLaVent/ps5-bazzite-deck)**
+- **Mistral AI** and the **Qwen** team for the models
 
-
-
+Most of the code was written and tested by AI agents (Claude Code), following my plans and rules on my hardware.
 
 ## Related work
 
-
+Streaming experts from an SSD on a PS5 is not a new idea. For a base PS5, look at these first:
 
 - **[AIEngineOnSmallUniMem](https://github.com/LaRazaDelSol/AIEngineOnSmallUniMem)**: runs a 125B model at 49 to 57 tok/s on a base PS5, with experts at roughly 3 bits
 - **[PS5LM](https://github.com/cobanov/PS5LM)**: llama.cpp as a PS5 app, with expert streaming
