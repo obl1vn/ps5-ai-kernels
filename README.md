@@ -142,13 +142,13 @@ If you want to help or have a model to suggest, open an issue.
 - **[Borchev](https://github.com/Borchev/mesa_viola_support)** published the PS5 Pro's int8 instructions and a Mesa patch for them. None of the int8 work here would exist without that.
 - **[llama.cpp and ggml](https://github.com/ggml-org/llama.cpp)**: the engine is built on them.
 - **[Mesa](https://www.mesa3d.org/)**, **[ps5-linux](https://github.com/ps5-linux)** and **[PS5 Bazzite Deck](https://github.com/VivaLaVent/ps5-bazzite-deck)**
-- **Mistral AI** and the **Qwen** team for the models
 
-Most of the code was written and tested by AI agents (Claude Code), following my plans and rules on my hardware.
+
+
 
 ## Related work
 
-Streaming experts from an SSD on a PS5 is not a new idea. For a base PS5, look at these first:
+
 
 - **[AIEngineOnSmallUniMem](https://github.com/LaRazaDelSol/AIEngineOnSmallUniMem)**: runs a 125B model at 49 to 57 tok/s on a base PS5, with experts at roughly 3 bits
 - **[PS5LM](https://github.com/cobanov/PS5LM)**: llama.cpp as a PS5 app, with expert streaming
