@@ -10,7 +10,11 @@ The other half of this repo is a set of kernels for the PS5 Pro's int8 matrix in
 
 As far as I know, these are the first language-model kernels for that hardware. If you know of earlier ones, open an issue and I will link them.
 
-There are trade-offs, and I list them: [read this before quoting the numbers](#read-this-before-quoting-the-numbers). To try it yourself, start with [how to run it](docs/reproduce.md).
+On the pro u get 15-16 GB of high speed vram , fully for AI models , while keeping the headless linux os on the 2gb ddr5 slower ram .
+
+The models were run on a headless linux bazzite-deck os , for freeing up memory.
+
+To try it yourself, start with [how to run it](docs/reproduce.md).
 
 By **obl1vn**. Code is GPL-3.0.
 
@@ -109,7 +113,7 @@ Stock llama.cpp can also stream this model from the SSD, at 3.1 tok/s on the sam
 - For the int8 kernels: Mesa 26.2.6, with Borchev's Viola patch and the patch from this repo
 - For the 95B model: about 100 GB free on a fast M.2 SSD
 
-**Be careful.** Wrong GPU code can hang the console until you power it off, and these kernels draw a lot of power. My tests stop at 92 °C.
+**Be careful.** Wrong GPU code can hang the console until you power it off!
 
 This repo does not include or explain a jailbreak. It contains no Sony code, firmware or keys, and no model weights.
 
@@ -140,7 +144,6 @@ These are plans, not promises. Nothing here has been measured yet.
 - [ ] **One engine:** join the fast prompt reader and the fast writer for Mistral 5 Nano, which are two separate builds today
 - [ ] **Base PS5:** test the engine on a real one
 - [ ] **Quality:** run a standard benchmark on the 95B model
-- [ ] **Kernels:** find out why the gate and up kernel is slower than it was on 4 December, and repeat the full Mistral 7B run
 - [ ] **Int8 video upscaler:** clean up my earlier work and release it in its own repo
 
 If you want to help or have a model to suggest, open an issue.
@@ -152,14 +155,12 @@ If you want to help or have a model to suggest, open an issue.
 - **[Mesa](https://www.mesa3d.org/)**, **[ps5-linux](https://github.com/ps5-linux)** and **[PS5 Bazzite Deck](https://github.com/VivaLaVent/ps5-bazzite-deck)**
 - **Mistral AI** and the **Qwen** team for the models
 
-Most of the code was written and tested by AI agents (Claude Code), following my plans and rules on my hardware.
+Had to use a lot of agents to find all kinds of optimisation tricks for raw vulkan inference , so thanks to them :P
 
 ## Related work
 
-Streaming experts from an SSD on a PS5 is not a new idea. For a base PS5, look at these first:
 
 - **[AIEngineOnSmallUniMem](https://github.com/LaRazaDelSol/AIEngineOnSmallUniMem)**: runs a 125B model at 49 to 57 tok/s on a base PS5, with experts at roughly 3 bits
 - **[PS5LM](https://github.com/cobanov/PS5LM)**: llama.cpp as a PS5 app, with expert streaming
 - **[ps5-linux-llm](https://github.com/ilukinov/ps5-linux-llm)**: Qwen4 on a base PS5
 
-Not affiliated with Sony, AMD, Mistral AI or Alibaba.
