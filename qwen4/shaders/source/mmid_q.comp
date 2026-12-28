@@ -1,0 +1,24 @@
+#version 460
+// gen_mmid_v1.py H405 (agent gemm, by obl1vn, GPL-3.0)
+#extension GL_KHR_shader_subgroup_arithmetic : require
+layout(local_size_x = 256) in;
+layout(push_constant) uniform PC { uint K, nrows, x0, nsb; } pc;
+layout(binding = 0, std430) readonly buffer BX { vec4 X[]; };
+layout(binding = 1, std430) writeonly buffer BQ { uint Q[]; };
+layout(binding = 2, std430) writeonly buffer BS { float S[]; };
+uint pk(ivec4 q) { return (uint(q.x) & 255u) | ((uint(q.y) & 255u) << 8) | ((uint(q.z) & 255u) << 16) | ((uint(q.w) & 255u) << 24); }
+void main() {
+    const uint blk = gl_WorkGroupID.x * 8u + (gl_LocalInvocationIndex >> 5);
+    const uint lane = gl_LocalInvocationIndex & 31u;
+    if (blk >= pc.nrows * pc.nsb) return;
+    const uint r = blk / pc.nsb, sb = blk % pc.nsb;
+    const uint base = pc.x0 + (r * pc.K + sb * 256u + lane * 8u) / 4u;
+    const vec4 a = X[base], b = X[base + 1u];
+    const vec4 m4 = max(abs(a), abs(b));
+    const float amax = subgroupMax(max(max(m4.x, m4.y), max(m4.z, m4.w)));
+    const float inv = amax > 0.0 ? 127.0 / amax : 0.0;
+    const uint o = (r * pc.K + sb * 256u) / 4u + lane * 2u;
+    Q[o] = pk(clamp(ivec4(roundEven(a * inv)), -127, 127));
+    Q[o + 1u] = pk(clamp(ivec4(roundEven(b * inv)), -127, 127));
+    if (lane == 0u) S[blk] = amax / 127.0;
+}

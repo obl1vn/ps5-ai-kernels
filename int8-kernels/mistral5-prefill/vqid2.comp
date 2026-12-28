@@ -1,0 +1,51 @@
+#version 460
+// H748 mk_x2_v1.py (by obl1vn): vqid2 = vqid + xm2 tile table (z = tile)
+// vqid.comp (H747, agent gemm, by obl1vn, GPL-3.0): vq.comp / vqr.comp X quantizer (same X3/SX layout for gemm_k) with a per-expert row gather:
+//   WG (m, p) of chunk c of expert e reads src1 row MAP[sbase + m] (vec4 offset from xroute.comp); rows >= MAP[E] - c512 are zero; the whole WG
+//   exits when the chunk is empty (uniform). ROT 1 = exact 256-point Walsh-Hadamard before the quant (= H746 vqr R0), ROT 0 = plain vq.
+#ifndef ROT
+#define ROT 1
+#endif
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) restrict readonly buffer A { vec4 XF4[]; };
+layout(std430, binding = 1) writeonly buffer B { int X3D[]; };
+layout(std430, binding = 2) writeonly buffer C { float SX[]; };
+layout(std430, binding = 3) restrict readonly buffer D { int MAP[]; };
+layout(push_constant) uniform PC { int K; int ntp; int tt; int xsi; int sxo; int p5; int p6; int p7; int p8; int p9; int p10; int p11; int p12; int p13; int p14; int p15; } pc;   // H748 xm2 (by obl1vn)
+shared float PAM[64];
+#if ROT
+shared float S[256];
+#endif
+void main() {
+    const int t = int(gl_LocalInvocationID.x), m = int(gl_WorkGroupID.x), p = int(gl_WorkGroupID.y);
+    const int jz = int(gl_WorkGroupID.z); if (jz >= MAP[pc.ntp]) return;   // H748 xm2 tile table (by obl1vn)
+    const int tb = pc.tt + jz * 4, MC = MAP[tb], SB = MAP[tb + 1];
+    if (m >= MC) return;
+    vec4 v = vec4(0.0);
+    if (m < MC) v = XF4[MAP[SB + m] + p * 64 + t];
+#if ROT
+    S[t * 4 + 0] = v.x; S[t * 4 + 1] = v.y; S[t * 4 + 2] = v.z; S[t * 4 + 3] = v.w;
+    barrier();
+    for (int len = 1; len < 256; len <<= 1) {
+        for (int j = 0; j < 2; j++) {
+            const int pi = t * 2 + j, i0 = ((pi & ~(len - 1)) << 1) | (pi & (len - 1)), i1 = i0 + len;
+            const float a = S[i0], b = S[i1];
+            S[i0] = a + b; S[i1] = a - b;
+        }
+        barrier();
+    }
+    v = vec4(S[t * 4 + 0], S[t * 4 + 1], S[t * 4 + 2], S[t * 4 + 3]) * 0.0625;
+#endif
+    PAM[t] = max(max(abs(v.x), abs(v.y)), max(abs(v.z), abs(v.w)));
+    barrier();
+    for (int s = 32; s > 0; s >>= 1) { if (t < s) PAM[t] = max(PAM[t], PAM[t + s]); barrier(); }
+    const float amax = PAM[0];
+    const float d = unpackHalf2x16(packHalf2x16(vec2(amax / 127.0, 0.0))).x;
+    const float inv = d > 0.0 ? 1.0 / d : 0.0;
+    const ivec4 q = ivec4(clamp(roundEven(v * inv), -127.0, 127.0)) & 255;
+    const int h = p * 2 + (t >> 5), dw = t & 31;
+    const int xb = (h * 16 + (m >> 5)) * 352 + (m & 31);
+    X3D[jz * pc.xsi + (xb + (dw / 3) * 32) * 3 + (dw % 3)] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24);
+    if (dw == 0) X3D[jz * pc.xsi + (xb + 10 * 32) * 3 + 2] = 0;
+    if (t == 0) { SX[jz * pc.xsi + pc.sxo + (p * 2) * 512 + m] = d; SX[jz * pc.xsi + pc.sxo + (p * 2 + 1) * 512 + m] = d; }
+}

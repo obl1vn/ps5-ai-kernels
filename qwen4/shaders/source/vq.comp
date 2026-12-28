@@ -1,0 +1,25 @@
+#version 460
+// vq.comp - H396 gen_llv_v1.py (by obl1vn): llama.cpp X quantizer for the gemm_k<K> kernels (production n5 recipe, see generator header)
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) restrict readonly buffer A { vec4 XF4[]; };
+layout(std430, binding = 1) restrict writeonly buffer B { int X3D[]; };
+layout(std430, binding = 2) restrict writeonly buffer C { float SX[]; };
+layout(push_constant) uniform PC { int K; int M; int ldx4; int xoff4; } pc;
+shared float PAM[64];
+void main() {
+    const int t = int(gl_LocalInvocationID.x), m = int(gl_WorkGroupID.x), p = int(gl_WorkGroupID.y);
+    vec4 v = vec4(0.0);
+    if (m < pc.M) v = XF4[pc.xoff4 + m * pc.ldx4 + p * 64 + t];
+    PAM[t] = max(max(abs(v.x), abs(v.y)), max(abs(v.z), abs(v.w)));
+    barrier();
+    for (int s = 32; s > 0; s >>= 1) { if (t < s) PAM[t] = max(PAM[t], PAM[t + s]); barrier(); }
+    const float amax = PAM[0];
+    const float d = unpackHalf2x16(packHalf2x16(vec2(amax / 127.0, 0.0))).x;
+    const float inv = d > 0.0 ? 1.0 / d : 0.0;
+    const ivec4 q = ivec4(clamp(roundEven(v * inv), -127.0, 127.0)) & 255;
+    const int h = p * 2 + (t >> 5), dw = t & 31;
+    const int xb = (h * 16 + (m >> 5)) * 352 + (m & 31);
+    X3D[(xb + (dw / 3) * 32) * 3 + (dw % 3)] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24);
+    if (dw == 0) X3D[(xb + 10 * 32) * 3 + 2] = 0;
+    if (t == 0) { SX[(p * 2) * 512 + m] = d; SX[(p * 2 + 1) * 512 + m] = d; }
+}

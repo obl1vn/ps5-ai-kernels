@@ -1,0 +1,17 @@
+##### h691_kit_v1 (H691: STEP 2 lossless 8K spec ladder f16 KV + Q4_K_M drafter + VRG 32, C2/F4/F6/F8/R8 (+Q8 q8 KV), build-v148) 2026-12-13 08:32:16
+   (0) AMDRE KA ok, this boot 0 hits, up up 13 hours, 6 minutes, MemAvailable 8776 MiB, disk 17282 MiB
+   (0) scope ok, AMDRE 0, up 13 hours, 6 minutes, mem: MemAv 8777 + TTM pool 0 = eff 8777 MiB | free 8112 of which 'cma' 330 MiB (CmaTotal 0 kB) | memrec skipped
+   (1) files + selftests ok (wd_v1 ctx_ana_v2 fin_v1 sw_ana_v1), build-v148 VRG ok, D4 drafter 230 MiB, FS KA ok (40 args)
+   (2) fans 1 255, start 46 C, pre-cool 60 s 08:32:18 | eff 8774 MiB
+   srv C2 c2048 kvf16 vrg0 ok rc 0 nctx ok | EQ vsF5 21/21 | vs ref: G +2.1 c +6.1 k +0.7 m -0.4 len 3.580 | tps 168.0 | 08:35:01 71 C
+      MemAv min 846 uf min 113 (cma 820) gtt max 7622 vram max 6135 MiB | LP n1400 pn 1400 pp 392 tg 132.5 acc 39%
+   srv F4 c4096 kvf16 vrg1 ok rc 0 nctx ok | EQ vsF5 21/21 | vs C2: G -5.0 c -13.2 k -0.5 m -0.6 len 3.580 | tps 153.1 | 08:36:58 75 C
+      MemAv min 806 uf min 110 (cma 411) gtt max 7711 vram max 6110 MiB | LP n1400 pn 1400 pp 385 tg 133.2 acc 39%; n3400 pn 3401 pp 381 tg 115.1 acc 36%
+   srv F6 c6144 kvf16 vrg1 ok rc 0 nctx ok | EQ vsF5 21/21 | vs C2: G -0.8 c -0.5 k -0.9 m -0.9 len 3.580 | tps 166.9 | 08:39:21 46 C
+      MemAv min 699 uf min 88 (cma 30) gtt max 7764 vram max 6110 MiB | LP n1400 pn 1400 pp 389 tg 130.1 acc 39%; n5000 pn 5000 pp 372 tg 117.7 acc 40%
+   srv F8 c8192 kvf16 vrg1 ok rc 0 nctx ok | EQ vsF5 21/21 | vs C2: G -0.7 c -0.4 k -0.7 m -0.9 len 3.580 | tps 167.1 | 08:41:28 75 C
+      MemAv min 737 uf min 106 (cma 639) gtt max 7812 vram max 6110 MiB | LP n1400 pn 1400 pp 393 tg 132.5 acc 39%; n7000 pn 7001 pp 372 tg 116.2 acc 40%
+   srv R8 c8192 kvf16 vrg1 ok rc 0 nctx ok | EQ vsF5 21/21 | vs C2: G -0.6 c -0.5 k -0.6 m -0.7 len 3.580 | tps 167.1 | 08:43:37 71 C
+      MemAv min 745 uf min 107 (cma 612) gtt max 7812 vram max 6110 MiB | LP n1400 pn 1400 pp 389 tg 131.3 acc 39%; n7000 pn 7001 pp 371 tg 117.1 acc 40%
+   modes: C2 c2048 ok EQ 21/21 G +2.1 c +6.1 k +0.7 m -0.4 len 3.580 tps 168.0 gtt 7622 uf 113 (cma 820) tg1.4K 132.5 tgL 0; F4 c4096 ok EQ 21/21 G -5.0 c -13.2 k -0.5 m -0.6 len 3.580 tps 153.1 gtt 7711 uf 110 (cma 411) tg1.4K 133.2 tgL 0/115.1; F6 c6144 ok EQ 21/21 G -0.8 c -0.5 k -0.9 m -0.9 len 3.580 tps 166.9 gtt 7764 uf 88 (cma 30) tg1.4K 130.1 tgL 0/117.7; F8 c8192 ok EQ 21/21 G -0.7 c -0.4 k -0.7 m -0.9 len 3.580 tps 167.1 gtt 7812 uf 106 (cma 639) tg1.4K 132.5 tgL 116.2; R8 c8192 ok EQ 21/21 G -0.6 c -0.5 k -0.6 m -0.7 len 3.580 tps 167.1 gtt 7812 uf 107 (cma 612) tg1.4K 131.3 tgL 117.1; 
+HEADLINE H691 rc 0 build-v148: DEC CTX8K-OK-F16 (F8 G -0.7 R8 G -0.6 vs C2, EQ 21/21 x2, 7K tg 116.2/117.1 vs no-spec S8 c8192 124.8 (H686 T8, cross-kit)) preset F5mvgq1c8_v5.env.sh | LPCMP n1400 EQ (F8 vs C2) | R8 vs F8 LPCMP n1400 EQ n7000 EQ | T start/peak 46/80.0 C | clk min/median/max 500/500/2350 MHz | fan 255

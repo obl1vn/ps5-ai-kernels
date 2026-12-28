@@ -1,0 +1,51 @@
+#version 460
+// xtile.comp (H748, agent gemm, by obl1vn, GPL-3.0): compact tile table for the viola xm2 grouped expert GEMM (any E, e.g. 512 experts).
+//   1 WG. Reads per-expert counts VM[0..E) (xroute.comp). Big expert = count >= T (T 1 = every non-empty expert). Big experts get W slots
+//   s = rank (expert order); pass p = s / WMAX. Writes VM[TB] = NBIG, VM[TB+1+p] = tiles in pass p (p < PMAX), VM[TB+64+s] = expert of slot s,
+//   VM[TB+64+4096 + (p*TPMAX + j)*4 + 0..3] = (rows in tile <= 512, src-map base, dst-map base, W slot in pass).
+//   Design: per-tile descriptor row map as in llama.cpp count_experts / vLLM moe_align_block_size (only real tiles are scheduled).
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) buffer A { int VM[]; };
+layout(push_constant) uniform PC { int E; int T; int WMAX; int TPMAX; int PMAX; int EP; int cap; int TB; int p8; int p9; int p10; int p11; int p12; int p13; int p14; int p15; } pc;
+shared int SS[4096];
+shared int GG[4096];
+shared int PST[64];
+void main() {
+    const int t = int(gl_LocalInvocationID.x);
+    for (int e = t; e < pc.E; e += 256) {
+        const int c = VM[e];
+        const bool big = c > 0 && c >= pc.T;
+        SS[e] = big ? 1 : 0;
+        GG[e] = big ? (c + 511) / 512 : 0;
+    }
+    barrier();
+    if (t == 0) {
+        int s = 0, g = 0;
+        for (int e = 0; e < pc.E; e++) { const int a = SS[e], b = GG[e]; SS[e] = a == 1 ? s : -1; GG[e] = g; s += a; g += b; }
+        for (int p = 0; p < 64; p++) PST[p] = g;
+        for (int e = 0; e < pc.E; e++) { const int q = SS[e]; if (q >= 0 && (q % pc.WMAX) == 0 && q / pc.WMAX < 64) PST[q / pc.WMAX] = GG[e]; }
+        VM[pc.TB] = s;
+        for (int p = 0; p < pc.PMAX; p++) {
+            int n = 0;
+            if (p * pc.WMAX < s) n = (((p + 1) * pc.WMAX < s) ? PST[p + 1] : g) - PST[p];
+            VM[pc.TB + 1 + p] = min(n, pc.TPMAX);
+        }
+    }
+    barrier();
+    for (int e = t; e < pc.E; e += 256) {
+        const int q = SS[e];
+        if (q < 0) continue;
+        VM[pc.TB + 64 + q] = e;
+        const int p = q / pc.WMAX, c = VM[e], nt = (c + 511) / 512;
+        for (int k = 0; k < nt; k++) {
+            const int j = GG[e] + k - PST[p];
+            if (p < pc.PMAX && j < pc.TPMAX) {
+                const int b = pc.TB + 64 + 4096 + (p * pc.TPMAX + j) * 4;
+                VM[b] = min(512, c - k * 512);
+                VM[b + 1] = pc.EP + e * pc.cap + k * 512;
+                VM[b + 2] = pc.EP + pc.E * pc.cap + e * pc.cap + k * 512;
+                VM[b + 3] = q - p * pc.WMAX;
+            }
+        }
+    }
+}

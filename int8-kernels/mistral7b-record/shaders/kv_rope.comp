@@ -1,0 +1,48 @@
+#version 460
+// kvprep_rope_ksmooth_v2 (gen_chain_v6.py + fp16qkv_v1.py), M=4096 MP=4128 (gen_attn_v11.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint Y2[12681216]; };
+vec2 yp(uint pr, uint m) { return unpackHalf2x16(Y2[pr * 4128u + m]); }
+float yv(uint f, uint m) { const vec2 h = yp(f >> 1u, m); return (f & 1u) == 0u ? h.x : h.y; }
+layout(std140, binding = 1) uniform B1 { vec4 TAB4[132096]; vec4 KM4[256]; };
+vec2 rt(uint m, uint i) { const vec4 t = TAB4[(i * 4128u + m) / 2u]; return (m % 2u) == 0u ? t.xy : t.zw; }
+vec2 km(uint kvh, uint i) { const vec4 t = KM4[(kvh * 128u + 2u * i) / 4u]; return (i % 2u) == 0u ? t.xy : t.zw; }
+layout(std430, binding = 2) writeonly buffer B2 { int U[2260992]; };
+void main() {
+    const uint wid = gl_WorkGroupID.x, t = gl_LocalInvocationIndex;
+    if (wid < 512u) {
+        const uint kvh = wid / 64u, key = (wid % 64u) * 64u + t;
+        float amax = 0.0;
+        for (uint i = 0u; i < 64u; i++) {
+            const vec2 cs = rt(key, i), mu = km(kvh, i); const vec2 xx = yp(2048u + kvh * 64u + i, key); const float x0 = xx.x, x1 = xx.y;
+            amax = max(amax, max(abs(x0 * cs.x - x1 * cs.y - mu.x), abs(x0 * cs.y + x1 * cs.x - mu.y)));
+        }
+        const float s = amax > 0.0 ? amax / 127.0 : 1.0, is = 1.0 / s;
+        for (uint dw = 0u; dw < 32u; dw++) {
+            ivec4 q;
+            for (uint e2 = 0u; e2 < 2u; e2++) {
+                const uint i = dw * 2u + e2; const vec2 cs = rt(key, i), mu = km(kvh, i);
+                const vec2 xx = yp(2048u + kvh * 64u + i, key); const float x0 = xx.x, x1 = xx.y;
+                q[2u * e2] = int(clamp(roundEven((x0 * cs.x - x1 * cs.y - mu.x) * is), -127.0, 127.0)) & 255;
+                q[2u * e2 + 1u] = int(clamp(roundEven((x0 * cs.y + x1 * cs.x - mu.y) * is), -127.0, 127.0)) & 255;
+            }
+            U[((((kvh * 256u + key / 16u) * 2u + dw / 16u) * 16u + dw % 16u) * 16u) + key % 16u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24);
+        }
+        U[2097152u + kvh * 4096u + key] = floatBitsToInt(s * 1.0015);
+    } else {
+        const uint v = wid - 512u, kvh = v / 128u, kb = (v / 2u) % 64u, d = (v % 2u) * 64u + t;
+        const uint fv = 5120u + kvh * 128u + d, tb = kb * 64u;
+        float amax = 0.0;
+        for (uint k = 0u; k < 64u; k++) amax = max(amax, abs(yv(fv, tb + k)));
+        const float s = amax > 0.0 ? amax / 127.0 : 1.0, is = 1.0 / s;
+        int bsum = 0;
+        for (uint j = 0u; j < 16u; j++) {
+            ivec4 q;
+            for (uint e = 0u; e < 4u; e++) q[e] = int(clamp(roundEven(yv(fv, tb + j * 4u + e) * is), -127.0, 127.0));
+            bsum += q.x + q.y + q.z + q.w;
+            U[1048576u + ((((kvh * 8u + d / 16u) * 64u + kb) * 16u + j) * 16u) + d % 16u] = (q.x & 255) | ((q.y & 255) << 8) | ((q.z & 255) << 16) | ((q.w & 255) << 24);
+        }
+        U[2129920u + (kvh * 64u + kb) * 128u + d] = floatBitsToInt(s * 1.0015);
+        U[2195456u + (kvh * 64u + kb) * 128u + d] = floatBitsToInt(float(bsum) * s);
+    }
+}

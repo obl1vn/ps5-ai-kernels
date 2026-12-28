@@ -1,0 +1,51 @@
+#version 460
+// vqr.comp (H746, agent gemm, by obl1vn, GPL-3.0): vq.comp (H396 llama.cpp X quantizer for gemm_k<K>) + exact 256-point Walsh-Hadamard
+//   rotation of each 256-channel quant group before the int8 quant (QuaRot-style incoherence). Pair with vwr.comp (same rotation on W rows):
+//   y = W x = (W D H / 16)(H D x / 16), H symmetric, H H = 256 I, D = optional fixed random signs (RSIGN 1). Same layout/bindings/pc as vq.comp.
+#ifndef RSIGN
+#define RSIGN 0
+#endif
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) restrict readonly buffer A { vec4 XF4[]; };
+layout(std430, binding = 1) restrict writeonly buffer B { int X3D[]; };
+layout(std430, binding = 2) restrict writeonly buffer C { float SX[]; };
+layout(push_constant) uniform PC { int K; int M; int ldx4; int xoff4; } pc;
+shared float PAM[64];
+shared float S[256];
+float sgn(const int k) {
+#if RSIGN
+    uint h = uint(k) * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+    return (h & 0x10000u) != 0u ? -1.0 : 1.0;
+#else
+    return 1.0;
+#endif
+}
+void main() {
+    const int t = int(gl_LocalInvocationID.x), m = int(gl_WorkGroupID.x), p = int(gl_WorkGroupID.y);
+    vec4 v = vec4(0.0);
+    if (m < pc.M) v = XF4[pc.xoff4 + m * pc.ldx4 + p * 64 + t];
+    const int k0 = p * 256 + t * 4;
+    S[t * 4 + 0] = v.x * sgn(k0 + 0); S[t * 4 + 1] = v.y * sgn(k0 + 1); S[t * 4 + 2] = v.z * sgn(k0 + 2); S[t * 4 + 3] = v.w * sgn(k0 + 3);
+    barrier();
+    for (int len = 1; len < 256; len <<= 1) {
+        for (int j = 0; j < 2; j++) {
+            const int pi = t * 2 + j, i0 = ((pi & ~(len - 1)) << 1) | (pi & (len - 1)), i1 = i0 + len;
+            const float a = S[i0], b = S[i1];
+            S[i0] = a + b; S[i1] = a - b;
+        }
+        barrier();
+    }
+    v = vec4(S[t * 4 + 0], S[t * 4 + 1], S[t * 4 + 2], S[t * 4 + 3]) * 0.0625;
+    PAM[t] = max(max(abs(v.x), abs(v.y)), max(abs(v.z), abs(v.w)));
+    barrier();
+    for (int s = 32; s > 0; s >>= 1) { if (t < s) PAM[t] = max(PAM[t], PAM[t + s]); barrier(); }
+    const float amax = PAM[0];
+    const float d = unpackHalf2x16(packHalf2x16(vec2(amax / 127.0, 0.0))).x;
+    const float inv = d > 0.0 ? 1.0 / d : 0.0;
+    const ivec4 q = ivec4(clamp(roundEven(v * inv), -127.0, 127.0)) & 255;
+    const int h = p * 2 + (t >> 5), dw = t & 31;
+    const int xb = (h * 16 + (m >> 5)) * 352 + (m & 31);
+    X3D[(xb + (dw / 3) * 32) * 3 + (dw % 3)] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24);
+    if (dw == 0) X3D[(xb + 10 * 32) * 3 + 2] = 0;
+    if (t == 0) { SX[(p * 2) * 512 + m] = d; SX[(p * 2 + 1) * 512 + m] = d; }
+}

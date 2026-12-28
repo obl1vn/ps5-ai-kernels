@@ -1,0 +1,85 @@
+#version 460
+#define QT 4
+// vwk.comp - H436 (agent gemm, by obl1vn, GPL-3.0): k-quant src0 (QT 4 = q4_K, 5 = q5_K, 6 = q6_K) -> layout-P int8 W repack (per-row scale).
+//   Same output as vw2.comp (one WG of 256 per 16 rows, grid N/16, SW = rowmax/127 * 1.0015); values dequantized as ggml dequantize_row_q*_K.
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) restrict readonly buffer A { uint QW[]; };
+layout(std430, binding = 1) restrict writeonly buffer B { int WD[]; };
+layout(std430, binding = 2) restrict writeonly buffer C { float SW[]; };
+layout(push_constant) uniform PC { int K; int N; int qoffb; int pad; } pc;   // qoffb = byte offset of src0 inside the bound range
+const int INV[576] = int[](0, 1, 33, 35, 34, 2, 66, 67, 99, 101, 100, 68, 132, 133, 165, -1, 167, 166, 134, 198, 199, 231, 233, 232, 200, 264, 265, 297, 299, 298, 266, -1, 330, 331, 363, 365, 364, 332, 396, 397, 429, 431, 430, 398, 462, 463, 495, -1, 497, 496, 464, 3, 4, 36, 38, 37, 5, 69, 70, 102, 104, 103, 71, -1, 135, 136, 168, 170, 169, 137, 201, 202, 234, 236, 235, 203, 267, 268, 300, -1, 302, 301, 269, 333, 334, 366, 368, 367, 335, 399, 400, 432, 434, 433, 401, -1, 465, 466, 498, 500, 499, 467, 6, 7, 39, 41, 40, 8, 72, 73, 105, -1, 107, 106, 74, 138, 139, 171, 173, 172, 140, 204, 205, 237, 239, 238, 206, -1, 270, 271, 303, 305, 304, 272, 336, 337, 369, 371, 370, 338, 402, 403, 435, -1, 437, 436, 404, 468, 469, 501, 503, 502, 470, 9, 10, 42, 44, 43, 11, -1, 75, 76, 108, 110, 109, 77, 141, 142, 174, 176, 175, 143, 207, 208, 240, -1, 242, 241, 209, 273, 274, 306, 308, 307, 275, 339, 340, 372, 374, 373, 341, -1, 405, 406, 438, 440, 439, 407, 471, 472, 504, 506, 505, 473, 12, 13, 45, -1, 47, 46, 14, 78, 79, 111, 113, 112, 80, 144, 145, 177, 179, 178, 146, -1, 210, 211, 243, 245, 244, 212, 276, 277, 309, 311, 310, 278, 342, 343, 375, -1, 377, 376, 344, 408, 409, 441, 443, 442, 410, 474, 475, 507, 509, 508, 476, -1, 15, 16, 48, 50, 49, 17, 81, 82, 114, 116, 115, 83, 147, 148, 180, -1, 182, 181, 149, 213, 214, 246, 248, 247, 215, 279, 280, 312, 314, 313, 281, -1, 345, 346, 378, 380, 379, 347, 411, 412, 444, 446, 445, 413, 477, 478, 510, -1, 512, 511, 479, 18, 19, 51, 53, 52, 20, 84, 85, 117, 119, 118, 86, -1, 150, 151, 183, 185, 184, 152, 216, 217, 249, 251, 250, 218, 282, 283, 315, -1, 317, 316, 284, 348, 349, 381, 383, 382, 350, 414, 415, 447, 449, 448, 416, -1, 480, 481, 513, 515, 514, 482, 21, 22, 54, 56, 55, 23, 87, 88, 120, -1, 122, 121, 89, 153, 154, 186, 188, 187, 155, 219, 220, 252, 254, 253, 221, -1, 285, 286, 318, 320, 319, 287, 351, 352, 384, 386, 385, 353, 417, 418, 450, -1, 452, 451, 419, 483, 484, 516, 518, 517, 485, 24, 25, 57, 59, 58, 26, -1, 90, 91, 123, 125, 124, 92, 156, 157, 189, 191, 190, 158, 222, 223, 255, -1, 257, 256, 224, 288, 289, 321, 323, 322, 290, 354, 355, 387, 389, 388, 356, -1, 420, 421, 453, 455, 454, 422, 486, 487, 519, 521, 520, 488, 27, 28, 60, -1, 62, 61, 29, 93, 94, 126, 128, 127, 95, 159, 160, 192, 194, 193, 161, -1, 225, 226, 258, 260, 259, 227, 291, 292, 324, 326, 325, 293, 357, 358, 390, -1, 392, 391, 359, 423, 424, 456, 458, 457, 425, 489, 490, 522, 524, 523, 491, -1, 30, 31, 63, 65, 64, 32, 96, 97, 129, 131, 130, 98, 162, 163, 195, -1, 197, 196, 164, 228, 229, 261, 263, 262, 230, 294, 295, 327, 329, 328, 296, -1, 360, 361, 393, 395, 394, 362, 426, 427, 459, 461, 460, 428, 492, 493, 525, -1, 527, 526, 494, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1);
+#if QT == 4
+const uint BS = 144u;
+#elif QT == 5
+const uint BS = 176u;
+#else
+const uint BS = 210u;
+#endif
+shared float PAM[256];
+shared float INVS[16];
+uint u8(const uint b) { return (QW[b >> 2] >> ((b & 3u) * 8u)) & 255u; }
+uint u32(const uint b) { const uint w = b >> 2, s = (b & 3u) * 8u; return s == 0u ? QW[w] : ((QW[w] >> s) | (QW[w + 1u] << (32u - s))); }
+float f16at(const uint b) { return unpackHalf2x16(u8(b) | (u8(b + 1u) << 8)).x; }
+// elements j..j+3 (j % 4 == 0) of the 256-element superblock at byte bb
+vec4 deq4(const uint bb, const uint j) {
+#if QT == 6
+    const uint n = j >> 7, jj = j & 127u, qq = jj >> 5, l = jj & 31u;
+    const uint ql = u32(bb + 64u * n + l + (qq & 1u) * 32u);
+    const uint qh = u32(bb + 128u + 32u * n + l);
+    const uint q = (qq >= 2u ? ((ql >> 4) & 0x0F0F0F0Fu) : (ql & 0x0F0F0F0Fu)) | (((qh >> (2u * qq)) & 0x03030303u) << 4);
+    const float sc = float(int(u8(bb + 192u + 8u * n + l / 16u + 2u * qq) << 24) >> 24) * f16at(bb + 208u);
+    return vec4(float(int(q & 255u) - 32), float(int((q >> 8) & 255u) - 32), float(int((q >> 16) & 255u) - 32), float(int(q >> 24) - 32)) * sc;
+#else
+    const uint c = j >> 6, hi = (j >> 5) & 1u, l = j & 31u, is = 2u * c + hi;
+    uint sc, m;
+    if (is < 4u) { sc = u8(bb + 4u + is) & 63u; m = u8(bb + 8u + is) & 63u; }
+    else { sc = (u8(bb + 8u + is) & 15u) | ((u8(bb + is) >> 6) << 4); m = (u8(bb + 8u + is) >> 4) | ((u8(bb + 4u + is) >> 6) << 4); }
+    const float d1 = f16at(bb) * float(sc), m1 = f16at(bb + 2u) * float(m);
+#if QT == 4
+    const uint qb = u32(bb + 16u + 32u * c + l);
+    const uint q = hi != 0u ? ((qb >> 4) & 0x0F0F0F0Fu) : (qb & 0x0F0F0F0Fu);
+#else
+    const uint qb = u32(bb + 48u + 32u * c + l);
+    const uint qh = u32(bb + 16u + l);
+    const uint q = (hi != 0u ? ((qb >> 4) & 0x0F0F0F0Fu) : (qb & 0x0F0F0F0Fu)) | (((qh >> is) & 0x01010101u) << 4);
+#endif
+    return vec4(float(q & 255u), float((q >> 8) & 255u), float((q >> 16) & 255u), float(q >> 24)) * d1 - m1;
+#endif
+}
+void main() {
+    const int t = int(gl_LocalInvocationID.x), nb = int(gl_WorkGroupID.x);
+    const int G = pc.K / 128, ra = t >> 4, l = t & 15;
+    const uint rbytes = uint(pc.K / 256) * BS;
+    const uint rba = uint(pc.qoffb) + uint(nb * 16 + ra) * rbytes;
+    float a = 0.0;
+    for (int g = l; g < pc.K / 4; g += 16) {
+        const uint e = uint(g) * 4u;
+        const vec4 w = abs(deq4(rba + (e >> 8) * BS, e & 255u));
+        a = max(a, max(max(w.x, w.y), max(w.z, w.w)));
+    }
+    PAM[t] = a;
+    barrier();
+    for (int s = 8; s > 0; s >>= 1) { if (l < s) PAM[t] = max(PAM[t], PAM[t + s]); barrier(); }
+    if (t < 16) {
+        const float sc = PAM[t * 16] / 127.0;
+        INVS[t] = sc > 0.0 ? 1.0 / sc : 0.0;
+        SW[nb * 16 + t] = sc * 1.0015;
+    }
+    barrier();
+    const int base = nb * G * 576;
+    for (int idx = t; idx < G * 576; idx += 256) {
+        const int h = idx / 576, o = idx - h * 576, v = INV[o];
+        int outv = 0;
+        if (v >= 0) {
+            const int r = v / 33, dd = v - r * 33;
+            if (dd < 32) {
+                const uint el = uint(h * 32 + dd) * 4u;
+                const uint rb = uint(pc.qoffb) + uint(nb * 16 + r) * rbytes;
+                const vec4 w = deq4(rb + (el >> 8) * BS, el & 255u);
+                const ivec4 q = ivec4(clamp(roundEven(w * INVS[r]), -127.0, 127.0)) & 255;
+                outv = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24);
+            }
+        }
+        WD[base + idx] = outv;
+    }
+}

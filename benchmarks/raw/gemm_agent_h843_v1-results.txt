@@ -1,0 +1,28 @@
+##### h843_kit_v1 (FRESH full GGUF rewrite A/B: s16 old vs f16 fresh, build-v212) 2026-12-21 10:28:07 | MemAv 10328 eff 13742 MiB disk 218557 MiB | vram 65 gtt 40 MiB | gov simple_ondemand | AMDRE this boot 0 | load 0.00 0.38 1.32
+   build-v212 exists - reuse
+   pre OK: driver env 10 vars (ICD g40r1) | trunk names 1 | tq8ka/mmtop selftests
+   self-check OK: OK src_v202 ctx b27a3c14 ppf f5a956e4 vk 873c7a61 | OK verified /var/hom | syn+build-v212 0 s, markers, ldd | watchdog | 4 s
+   H843 pre OK: copy_v1 KA (cp+cmp exact, flip -> BAD, O_EXCL refuse) | CP ok mib 99 wall 0.07 gbs 1.415 rd_s 0.07 wr_s 0.02 fa 1 gib_min 0.000 gib_med 0.000 gib_ | GGUF 57122 MiB | fresh new | disk 218557 MiB | nvme T 39 C
+   fan full: 1 255
+   pre-cool 90 s done, T start 37 C | MemAv 10302 eff 13716 | perf gov writable 1
+   lbp [perf]: tg64 66.859107 t/s = 14.957 ms
+   CP ok mib 57122 wall 58.22 gbs 1.029 rd_s 31.20 wr_s 44.11 fa 1 gib_min 0.547 gib_med 1.046 gib_max 1.654 first4 0.983 drop_at 54 pause_s 0 prof 1.36 0.86 1.08 1.58 1.04 0.97 1.22 | nvme T 42->43 C
+   CMP ok mib 57122 bad 0 first -1 a_gbs 2.406 b_gbs 5.016 a_s 24.89 b_s 11.94 | F 354 extents found | disk 161434 MiB
+   e6 G 2.613 F 5.813 S 3.639 xF/G 2.225 xS/G 1.393 | p50 G/F 3.64/1.72 p99 6.84/2.05 ms | n 3/3
+   f12 G 2.588 F 4.704 S na xF/G 1.818 xS/G na | p50 G/F 32.19/21.80 p99 67.77/23.26 ms | n 3/3
+   ssdpat KA fresh ok 48 bad 0 nr 2506 | idle 0 MiB/s after settle
+   ks [perf]: ub4096 b8192 prefill 253.6 t/s | wall 37 s SSD 50 GiB | rc 0.891 pr 0.963 | fb bs 0.11 | pw 0.00 | lmp G 1 grp 40 gr 80 ub 2 car 210.9 t 23.571
+   kf [perf]: ub4096 b8192 prefill 515.9 t/s | wall 22 s SSD 50 GiB | rc 0.891 pr 0.963 | fb bs 0.59 | pw 0.00 | lmp G 1 grp 40 gr 80 ub 2 car 210.9 t 11.504
+   KA6000 s16 old vs f16 fresh EXACT | prefill 253.6/515.9 t/s
+   p16s16_1 [perf]: p16384 b16384 ub4096 819.195095 | w28 SSD 40G 1471M/s util 74% qd 19.1 rq 260K | mav 2585 | rc 0.910 pr 0.871 | fb bs 1.19 | pw 0.00 | lmp G 1 grp 40 gr 160 ub 4 car 576.0 t 19.911
+   p16f16_1 [perf]: p16384 b16384 ub4096 854.298954 | w26 SSD 40G 1598M/s util 51% qd 12.0 rq 264K | mav 2727 | rc 0.910 pr 0.871 | fb bs 2.85 | pw 0.00 | lmp G 1 grp 40 gr 160 ub 4 car 576.0 t 19.023
+   p16f16_2 [perf]: p16384 b16384 ub4096 831.754423 | w28 SSD 42G 1568M/s util 48% qd 11.6 rq 260K | mav 2825 | rc 0.910 pr 0.871 | fb bs 2.86 | pw 0.00 | lmp G 1 grp 40 gr 160 ub 4 car 576.0 t 19.559
+   p16s16_2 [perf]: p16384 b16384 ub4096 757.929544 | w31 SSD 40G 1333M/s util 70% qd 18.6 rq 259K | mav 2674 | rc 0.910 pr 0.871 | fb bs 1.55 | pw 0.00 | lmp G 1 grp 40 gr 160 ub 4 car 576.0 t 21.470
+   p16s16_3 [perf]: p16384 b16384 ub4096 801.509962 | w29 SSD 40G 1422M/s util 73% qd 18.8 rq 259K | mav 1943 | rc 0.910 pr 0.871 | fb bs 1.18 | pw 0.00 | lmp G 1 grp 40 gr 160 ub 4 car 576.0 t 20.332
+   p16f16_3 [perf]: p16384 b16384 ub4096 865.890199 | w26 SSD 40G 1599M/s util 55% qd 11.8 rq 262K | mav 2585 | rc 0.910 pr 0.871 | fb bs 2.45 | pw 0.00 | lmp G 1 grp 40 gr 160 ub 4 car 576.0 t 18.763
+   fan normal: 2 255
+   s16 runs 819.195095 757.929544 801.509962 mean 792.88 | wall s 28 31 29 | SSD G 40 40 40 MiB/s 1471 1333 1422 | lh ws 2.82 2.17 3.09
+   f16 runs 854.298954 831.754423 865.890199 mean 850.65 | wall s 26 28 26 | SSD G 40 42 40 MiB/s 1598 1568 1599 | lh ws 0.47 0.38 0.26
+   T start/peak 37/62.8 C | clk min/median/max 500/500/2350 MHz | fan 255
+HEADLINE H843 FRESH full GGUF rewrite A/B (O_DIRECT copy -> ~/models/fresh_h843 + full cmp, PROD s16 p16384 -r 1 old vs fresh, build-v212, perf=1): FRESH-LEVER prod p16384 x1.073 (old 792.88 -> fresh 850.65 t/s, ssdpat e6 x2.225) -> swap OK? (fresh bit-exact at ~/models/fresh_h843/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf, old untouched) | s16 792.88 f16 850.65 | ssdpat e6 2.613/5.813 x2.225 f12 2.588/4.704 x1.818 S(aged shadow) e6 x1.393 | CP ok mib 57122 wall 58.22 gbs 1.029 rd_s 31.20 wr_s 44.11 fa 1 gib_min 0.547 gib_med 1.046 gib_max 1.654 first4 0.983 drop_at 54 pause_s 0 prof 1.36 0.86 1.08 1.58 1.04  | CMP ok mib 57122 bad 0 first -1 a_gbs 2.406 b_gbs 5.016 a_s 24.89 b_s 11.94 | KA6000 s16 old vs f16 fresh EXACT | prefill 253.6/515.9 t/s | lbp OK | lowmem none | crash: none
+   fan normal: 2 255

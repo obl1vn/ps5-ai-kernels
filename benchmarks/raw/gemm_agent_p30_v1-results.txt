@@ -1,0 +1,107 @@
+##### p30_kit_v1 (H373 = P26 package DEFAULT 4096 -> v43 + set v44 = v43 plans on ACO_VIOLA_SINK 2 (chain env, exact); steady metric, exact gates) Fri Dec  4 04:18:16 IST 2026
+   H372 evidence: v43 raster gu L0-27 exact (3042260cb4076390 / 8f16ec1f5d9c04e4), S -1.12 / -1.23 ms vs v42, THERMAL OK -> P26 package + chain SINK 2
+   text diff gu4 -> gu4z8: -1 +2 lines (WG mapping only): OK
+mk_prod47_v1: wrote ~/viola12/agent_gemm/gemm/cases/p30run_v1/regen/rp40.sh md5 1770acd1bc85
+mk_p30_v1: wrote ~/viola12/agent_gemm/gemm/cases/p30run_v1/regen/p30_gpu.sh
+mk_p30rep_v1: wrote ~/viola12/agent_gemm/gemm/cases/p30run_v1/regen/p30_rep.py
+   regen OK (runner v40, gpu script, report)
+PREFILL_DRY arg=v42 smoke1=0 set=v42 M=4096 mode=int8 plan=cases/prod45_v1/plan_N33TDzQzRb2p9hz22.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg=v43 smoke1=0 set=v43 M=4096 mode=int8 plan=cases/prod46_v1/plan_N33TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg=v44 smoke1=0 set=v44 M=4096 mode=int8 plan=cases/prod46_v1/plan_N33TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=2 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg= smoke1=0 set=v43 M=4096 mode=int8 plan=cases/prod46_v1/plan_N33TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg=v42 smoke1=0 set=v42 M=4096 mode=w4 plan=cases/prod45_v1/plan_NW4c5TDzQzRb2p9hz22.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg=v43 smoke1=0 set=v43 M=4096 mode=w4 plan=cases/prod46_v1/plan_NW4c5TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg=v44 smoke1=0 set=v44 M=4096 mode=w4 plan=cases/prod46_v1/plan_NW4c5TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=2 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+PREFILL_DRY arg= smoke1=0 set=v43 M=4096 mode=w4 plan=cases/prod46_v1/plan_NW4c5TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-viola12g40 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOLA_ML_MAX_TERMS=128 RADV_VIOLA_ML_FLUSH_PK=2 ACO_VIOLA_SPLITDOT=1 ACO_VIOLA_ILP_FILL=1 ACO_VIOLA_ILP_NOVCL=1 ACO_VIOLA_ILP_WIN=32] segx=[] changed_lines=2
+   v44 vs v43 (int8): same plan / runner / driver, plan diff 0 lines, env SINK 4 -> 2 only
+   v44 vs v43 (w4): same plan / runner / driver, plan diff 0 lines, env SINK 4 -> 2 only
+   DEFAULT 512 dry: PREFILL_DRY smoke1=0 set=v17 M=512 mode=int8 plan=cases/prodq_v1/plan_A2.txt runner=gemm3h driver=mesa-viola12g32 seg=0 env=[ACO_VIOLA_SINK=8 ACO_VIOLA_MIN_WAVE
+PREFILL_DRY smoke1=1 set=v44 M=4096 mode=int8 plan=cases/prod46_v1/plan_N33TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-
+   smoke plan int8 v44: disp 420, 1-WG 420
+PREFILL_DRY smoke1=1 set=v44 M=4096 mode=w4 plan=cases/prod46_v1/plan_NW4c5TDzQzRb2p9hz28.txt runner=gemm3h driver=mesa-
+   smoke plan w4 v44: disp 612, 1-WG 612
+[guard] 04:18:17
+[lock wait] 04:18:17
+   [lock got] 04:18:17 sensors: /sys/class/drm/card0/device/hwmon/hwmon2/temp1_input /sys/class/drm/card0/device/hwmon/hwmon3/temp1_input = 47625 NA, guard 92 C (v14 sampler)
+2026-12-04 04:18:19 gemmP30 max(cap 230): pwm1_enable=1 pwm1=230
+   [precool] fans 1 230, start temps 48125 NA at 04:18:19, waiting 90 s
+   [precool] done 04:19:50, temps 38125 NA
+   w12 known-answer T/P/O g24 before: 128/128 exact OK
+   w12 known-answer T/P/O g36 chain env before: 128/128 exact OK
+   w12 known-answer T/P/O g40 chain env + FILL NOVCL WIN32 before: 128/128 exact OK
+   SMOKE s43 PASS: 1-WG chain v43 int8 (v43 reference) rc 0, RS md5 8f5a2d768cbcbe5c
+   SMOKE s44 PASS: 1-WG chain v44 int8 (H373 label) rc 0, RS md5 8f5a2d768cbcbe5c vs s43 EQUAL (info: same plan + same elements, EQUAL expected)
+   SMOKE s43w PASS: 1-WG chain v43 w4 (v43 reference) rc 0, RS md5 4b2fa04237b33ea3
+   SMOKE s44w PASS: 1-WG chain v44 w4 (H373 label) rc 0, RS md5 4b2fa04237b33ea3 vs s43w EQUAL (info: same plan + same elements, EQUAL expected)
+   STATS s44 PASS: SINK 2 vs SINK 4 pipelines 17 / 17, spills 0 (ref 0), V/waves changed 0 | instr-changed pipelines 6, instr sum 24131 -> 24101, latency sum 1389373 -> 1394891, inv-throughput sum 351220 -> 352639 (info)
+   STATS s44w PASS: SINK 2 vs SINK 4 pipelines 23 / 23, spills 0 (ref 0), V/waves changed 0 | instr-changed pipelines 6, instr sum 29251 -> 29221, latency sum 1407268 -> 1412786, inv-throughput sum 360076 -> 361495 (info)
+   GATE g43n PASS: v43 4096 int8 h md5 3042260cb4076390 == record (exact, top5 == self: YES) | set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=605.9618 seg_ms=0 runner_wall_ms=10758 start_mC=37625 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   GATE g4dn PASS: DEFAULT->v43 4096 int8 h md5 3042260cb4076390 == record (exact, top5 == g43n: YES) | set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=615.4408 seg_ms=0 runner_wall_ms=10780 start_mC=38625 peak_mC=89250 top5=29518,29508,29538,29549,29550
+   GATE g44n PASS: v44 4096 int8 h md5 3042260cb4076390 == record (exact, top5 == g43n: YES) | set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=598.8521 seg_ms=0 runner_wall_ms=10727 start_mC=38625 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   GATE g43w PASS: v43 4096 w4 h md5 8f16ec1f5d9c04e4 == record (exact, top5 == self: YES) | set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=623.0040 seg_ms=0 runner_wall_ms=8356 start_mC=39000 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   GATE g4dw PASS: DEFAULT->v43 4096 w4 h md5 8f16ec1f5d9c04e4 == record (exact, top5 == g43w: YES) | set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=644.0698 seg_ms=0 runner_wall_ms=7844 start_mC=38625 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   GATE g44w PASS: v44 4096 w4 h md5 8f16ec1f5d9c04e4 == record (exact, top5 == g43w: YES) | set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=631.8596 seg_ms=0 runner_wall_ms=7827 start_mC=39500 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   GATE g512 PASS: DEFAULT->v17 512 int8 h md5 e90e1bb5a4feca65 == record (exact, top5 == self: YES) | set=v17 M=512 mode=int8 rc=0 hot=0 gpu_ms=156.1707 seg_ms=0 runner_wall_ms=6382 start_mC=39000 peak_mC=57125 top5=1093,781,29493,1428,29515
+   V43 round 1: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=610.1255 seg_ms=0 runner_wall_ms=8962 start_mC=38625 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   V44 round 1: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=613.5227 seg_ms=0 runner_wall_ms=8784 start_mC=40375 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W43 round 1: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=631.5170 seg_ms=0 runner_wall_ms=5964 start_mC=40375 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   W44 round 1: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=616.3414 seg_ms=0 runner_wall_ms=4946 start_mC=40875 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   W44 round 2: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=640.4793 seg_ms=0 runner_wall_ms=4949 start_mC=40000 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W43 round 2: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=619.5145 seg_ms=0 runner_wall_ms=4965 start_mC=41250 peak_mC=88625 top5=29518,29508,29538,29549,29550
+   V44 round 2: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=608.3380 seg_ms=0 runner_wall_ms=9677 start_mC=42000 peak_mC=90125 top5=29518,29508,29538,29549,29550
+   V43 round 2: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=600.2680 seg_ms=0 runner_wall_ms=9289 start_mC=40875 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   V44 round 3: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=615.6352 seg_ms=0 runner_wall_ms=9012 start_mC=40000 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   V43 round 3: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=598.5091 seg_ms=0 runner_wall_ms=9093 start_mC=40875 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W44 round 3: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=615.7844 seg_ms=0 runner_wall_ms=6141 start_mC=40375 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   W43 round 3: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=639.3121 seg_ms=0 runner_wall_ms=6155 start_mC=40875 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   W43 round 4: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=630.6772 seg_ms=0 runner_wall_ms=6098 start_mC=40375 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   W44 round 4: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=639.8615 seg_ms=0 runner_wall_ms=6097 start_mC=41250 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   V43 round 4: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=590.8402 seg_ms=0 runner_wall_ms=9078 start_mC=41250 peak_mC=90500 top5=29518,29508,29538,29549,29550
+   V44 round 4: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=606.8169 seg_ms=0 runner_wall_ms=9488 start_mC=40875 peak_mC=90500 top5=29518,29508,29538,29549,29550
+   V43 round 5: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=585.5217 seg_ms=0 runner_wall_ms=9180 start_mC=39500 peak_mC=91000 top5=29518,29508,29538,29549,29550
+   W44 round 5: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=633.6848 seg_ms=0 runner_wall_ms=6146 start_mC=40375 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   V44 round 5: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=615.4344 seg_ms=0 runner_wall_ms=9347 start_mC=40875 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W43 round 5: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=636.7322 seg_ms=0 runner_wall_ms=6170 start_mC=40625 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W44 round 6: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=624.6120 seg_ms=0 runner_wall_ms=6018 start_mC=40375 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   V43 round 6: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=591.0853 seg_ms=0 runner_wall_ms=8790 start_mC=40875 peak_mC=90500 top5=29518,29508,29538,29549,29550
+   W43 round 6: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=637.5469 seg_ms=0 runner_wall_ms=5966 start_mC=46000 peak_mC=88625 top5=29518,29508,29538,29549,29550
+   V44 round 6: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=615.8990 seg_ms=0 runner_wall_ms=9045 start_mC=41250 peak_mC=91875 top5=29518,29508,29538,29549,29550
+   V44 round 7: rc 0 set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=609.9010 seg_ms=0 runner_wall_ms=9524 start_mC=40000 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W43 round 7: rc 0 set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=616.4928 seg_ms=0 runner_wall_ms=6095 start_mC=40875 peak_mC=89250 top5=29518,29508,29538,29549,29550
+   V43 round 7: rc 0 set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=613.2989 seg_ms=0 runner_wall_ms=9136 start_mC=41250 peak_mC=91500 top5=29518,29508,29538,29549,29550
+   W44 round 7: rc 0 set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=621.4622 seg_ms=0 runner_wall_ms=5756 start_mC=40375 peak_mC=90125 top5=29518,29508,29538,29549,29550
+   w12 known-answer T/P/O g24 after: 128/128 exact OK
+   w12 known-answer T/P/O g36 chain env after: 128/128 exact OK
+   w12 known-answer T/P/O g40 chain env + FILL NOVCL WIN32 after: 128/128 exact OK
+[gpu rc 0] 04:25:30, fans: 2 139
+SMOKE s43 PASS: 1-WG chain v43 int8 (v43 reference) rc 0, RS md5 8f5a2d768cbcbe5c
+SMOKE s44 PASS: 1-WG chain v44 int8 (H373 label) rc 0, RS md5 8f5a2d768cbcbe5c vs s43 EQUAL (info: same plan + same elements, EQUAL expected)
+SMOKE s43w PASS: 1-WG chain v43 w4 (v43 reference) rc 0, RS md5 4b2fa04237b33ea3
+SMOKE s44w PASS: 1-WG chain v44 w4 (H373 label) rc 0, RS md5 4b2fa04237b33ea3 vs s43w EQUAL (info: same plan + same elements, EQUAL expected)
+STATS s44 PASS: SINK 2 vs SINK 4 pipelines 17 / 17, spills 0 (ref 0), V/waves changed 0 | instr-changed pipelines 6, instr sum 24131 -> 24101, latency sum 1389373 -> 1394891, inv-throughput sum 351220 -> 352639 (info)
+STATS s44w PASS: SINK 2 vs SINK 4 pipelines 23 / 23, spills 0 (ref 0), V/waves changed 0 | instr-changed pipelines 6, instr sum 29251 -> 29221, latency sum 1407268 -> 1412786, inv-throughput sum 360076 -> 361495 (info)
+GATE g43n PASS: v43 4096 int8 h md5 3042260cb4076390 == record (exact, top5 == self: YES) | set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=605.9618 seg_ms=0 runner_wall_ms=10758 start_mC=37625 peak_mC=89625 top5=29518,29508,29538,29549,29550
+GATE g4dn PASS: DEFAULT->v43 4096 int8 h md5 3042260cb4076390 == record (exact, top5 == g43n: YES) | set=v43 M=4096 mode=int8 rc=0 hot=0 gpu_ms=615.4408 seg_ms=0 runner_wall_ms=10780 start_mC=38625 peak_mC=89250 top5=29518,29508,29538,29549,29550
+GATE g44n PASS: v44 4096 int8 h md5 3042260cb4076390 == record (exact, top5 == g43n: YES) | set=v44 M=4096 mode=int8 rc=0 hot=0 gpu_ms=598.8521 seg_ms=0 runner_wall_ms=10727 start_mC=38625 peak_mC=89625 top5=29518,29508,29538,29549,29550
+GATE g43w PASS: v43 4096 w4 h md5 8f16ec1f5d9c04e4 == record (exact, top5 == self: YES) | set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=623.0040 seg_ms=0 runner_wall_ms=8356 start_mC=39000 peak_mC=89125 top5=29518,29508,29538,29549,29550
+GATE g4dw PASS: DEFAULT->v43 4096 w4 h md5 8f16ec1f5d9c04e4 == record (exact, top5 == g43w: YES) | set=v43 M=4096 mode=w4 rc=0 hot=0 gpu_ms=644.0698 seg_ms=0 runner_wall_ms=7844 start_mC=38625 peak_mC=89125 top5=29518,29508,29538,29549,29550
+GATE g44w PASS: v44 4096 w4 h md5 8f16ec1f5d9c04e4 == record (exact, top5 == g43w: YES) | set=v44 M=4096 mode=w4 rc=0 hot=0 gpu_ms=631.8596 seg_ms=0 runner_wall_ms=7827 start_mC=39500 peak_mC=89125 top5=29518,29508,29538,29549,29550
+GATE g512 PASS: DEFAULT->v17 512 int8 h md5 e90e1bb5a4feca65 == record (exact, top5 == self: YES) | set=v17 M=512 mode=int8 rc=0 hot=0 gpu_ms=156.1707 seg_ms=0 runner_wall_ms=6382 start_mC=39000 peak_mC=57125 top5=1093,781,29493,1428,29515
+v43 reference gates PASS
+P26 PACKAGE CONFIRMED (run_prefill_v40 DEFAULT 4096 int8 / w4 -> v43 == v36 h records, 512 -> v17 == record)
+label | cold gpu ms median (rounds) | STEADY S ms median (rounds) | emb+L0-1 ms | gu2-31 | down | attn | qo | o | attn+qo+o | qkv | rn | q14 (sums L2-31 ms) | peak C (median) | HOT
+V43 | 598.5 (610.1 600.3 598.5 590.8 585.5 591.1 613.3) | 510.51 (510.33 510.51 510.58 511.25 510.50 509.97 510.65) | 87.93 | 206.47 | 105.20 | 70.23 | 0.00 | 39.63 | 109.88 | 45.18 | 18.84 | 10.74 | 89.6/90.0/90.0/90.5/91.0/90.5/91.5 (90.5) | 0
+V44 | 613.5 (613.5 608.3 615.6 606.8 615.4 615.9 609.9) | 506.97 (506.67 507.09 507.34 506.94 506.97 507.54 506.59) | 106.86 | 203.92 | 104.56 | 70.44 | 0.00 | 39.30 | 109.70 | 45.05 | 18.85 | 10.74 | 90.0/90.1/89.6/90.5/90.0/91.9/90.0 (90.0) | 0
+W43 | 631.5 (631.5 619.5 639.3 630.7 636.7 637.5 616.5) | 532.88 (533.40 533.29 532.62 532.61 532.88 533.62 532.84) | 98.11 | 206.65 | 104.87 | 70.33 | 0.00 | 39.63 | 110.00 | 45.31 | 19.08 | 10.74 | 89.1/88.6/89.1/89.6/90.0/88.6/89.2 (89.1) | 0
+W44 | 624.6 (616.3 640.5 615.8 639.9 633.7 624.6 621.5) | 528.87 (527.95 529.63 528.87 529.81 528.75 529.53 528.79) | 95.08 | 203.70 | 104.12 | 70.38 | 0.00 | 39.26 | 109.57 | 45.00 | 19.20 | 10.75 | 89.6/90.0/89.1/90.0/89.6/90.0/90.1 (90.0) | 0
+V44/V43: STEADY 0.9931 (paired 0.9931: 0.9928 0.9933 0.9937 0.9916 0.9931 0.9952 0.9921) = -3.54 ms | cold total 1.0251 (paired 1.0270, info) | gu 0.9876 down 0.9939 attn 1.0030 o 0.9915 qkv 0.9972 rn 1.0003 q14 0.9994 gur 0.9877 gul 0.9922 | gu paired 0.9871 0.9881 0.9864 0.9864 0.9881 0.9909 0.9874 | dgu -2.55 ms
+W44/W43: STEADY 0.9925 (paired 0.9924: 0.9898 0.9931 0.9930 0.9947 0.9922 0.9923 0.9924) = -4.01 ms | cold total 0.9891 (paired 0.9952, info) | gu 0.9857 down 0.9929 attn 1.0007 o 0.9906 qkv 0.9931 rn 1.0063 q14 1.0004 gur 0.9870 gul 0.9900 | gu paired 0.9826 0.9857 0.9898 0.9913 0.9840 0.9879 0.9855 | dgu -2.95 ms
+TELEMETRY T start/peak 38/91.9 C | clk min/median/max 1009/2350/2350 MHz | sclk* 500/500/2350 | fan 230 (night cap)
+THERMAL OK v44/v43: median peak d V -0.5 W +0.9 C (bar +1.0), max 91.9, HOT 0 (bar 1)
+PPL == v36 (bit-exact h)
+STAGES (max of V, W) gu 0.9876 down 0.9939 attn 1.0030 o 0.9915 qkv 0.9972 rn 1.0063 q14 1.0004 gur 0.9877 gul 0.9922 | no stage hurt (bar 1.010)
+PEAK TIME before end of load (s, median): V43 +0.12 V44 +0.06 W43 +0.12 W44 +0.12
+P26 PACKAGE CONFIRMED (run_prefill_v40 DEFAULT 4096 int8 / w4 -> v43 == v36 h records, 512 -> v17 == record)
+VERDICT v44 CHAIN SINK 2 LEVER | SINK 2 GU CONFIRMED IN CHAIN (gu L2-31 0.9876) | STAGES (max of V, W) gu 0.9876 down 0.9939 attn 1.0030 o 0.9915 qkv 0.9972 rn 1.0063 q14 1.0004 gur 0.9877 gul 0.9922 | no stage hurt (bar 1.010) | V44/V43 steady 0.9931 (-3.54 ms, gu 0.9876 -2.55 ms, cold 1.0270); W44/W43 steady 0.9925 (-4.01 ms, gu 0.9857 -2.95 ms, cold 0.9952) | PPL == v36 (bit-exact h)
+NEXT H374: H374 = P27 package (run_prefill_v41 DEFAULT 4096 -> v44; records == v36 h); then next kernel lever
+HEADLINE H373 P26 PACKAGE CONFIRMED | v44 = v43 on ACO_VIOLA_SINK 2 (all chain shaders, vs v43): LEVER | SINK 2 GU CONFIRMED IN CHAIN (gu L2-31 0.9876) | STAGES (max of V, W) gu 0.9876 down 0.9939 attn 1.0030 o 0.9915 qkv 0.9972 rn 1.0063 q14 1.0004 gur 0.9877 gul 0.9922 | no stage hurt (bar 1.010) | V44/V43 steady 0.9931 (-3.54 ms, gu 0.9876 -2.55 ms, cold 1.0270) | W44/W43 steady 0.9925 (-4.01 ms, gu 0.9857 -2.95 ms, cold 0.9952) | PPL == v36 (bit-exact h) | THERMAL OK v44/v43: median peak d V -0.5 W +0.9 C (bar +1.0), max 91.9, HOT 0 (bar 1) | gates PASS

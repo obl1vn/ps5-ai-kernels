@@ -1,0 +1,130 @@
+##### llv_kit_v221 (H640 = H639 rerun with bmvt_v2 (IGPU) -> BMV W classes, PLECONV dumps, int8 X/Z KLD + spec, per-type perf + sclk on build-v123; H592 RERUN = PHASE 2 [2C]+[2E] kit 4: DFlash2 drafter fetch (unsloth Q8_0 GGUF), GPU health gate, classes S1 S8 MF4 MF6 MF2 (draft-dflash2 n_max 4/6/2) M2 MB ME MA MC MD MR S8z + PB perf split at -ub 8; build-v114) 2026-12-12 04:06:48
+   disk: 13330 MiB free
+   checks OK: build-v114 bins incl. llama-server (--cache-ram/--ctx-checkpoints present), llv_gpu_v221.sh generated (head 4-359 == v199 head, B18 env == b18env_ref 75 entries), clean B18 chat 9e884f2b/512 == H589 S1, srv_v2/client known answer via fake server (+MemAvailable column), spr_v2 + vcb_v1 known answers
+   DFlash2 drafter OK: ~/models/qwen4-dflash2/MTP/dflash-Qwen4-35B-A3B-Q8_0.gguf (Q8_0 431124544 B, sha256 641fb7844ce5, arch dflash tag dflash2, Apache-2.0 license+notice in ~/models/qwen4-dflash2/MTP), disk now 13330 MiB
+   GPU health gate OK (no stuck amdgpu reset worker, no reset/timeout in journal of this boot, up up 4 hours, 58 minutes)
+   [lock got] 04:06:52 sensors 48625 NA, RAM avail 8962752 kB, guard 92 C, bin ~/bench/llama-v111/build-v123/bin
+   w12 known-answer T/P/O g40 chain env before: 128/128 exact OK
+2026-12-12 04:06:54 gemmLLV207 max: pwm1_enable=1 pwm1=255
+   [precool] fans 1 255, start temps 48625 NA at 04:06:54, waiting 90 s
+   [precool] done 04:08:24, temps 36875 NA
+   -- phase T 04:08:24 (trip budget reset, max 4)
+   tB0: rc 0 04:08:24 start/end_mC 37250/36875 ram_kB 8986224
+   tB1: rc 0 04:08:25 start/end_mC 37250/37250 ram_kB 8982188
+      BMVT B0 stock rc 0: gpu C 8192 bitwise-cols 0/35 maxrel nX 3.64e-03 n1 1.61e-07 | B1 bmv rc 0: gpu C 8192 bitwise-cols 35/35 maxrel nX 1.61e-07 n1 1.61e-07 | bmv 7 refused 0 use-lines 2
+   tBM: rc 0 04:08:51 start/end_mC 37250/36375 ram_kB 8935780
+      TBO bmv MUL_MAT float: rc 0 ok 864 fail 0 | bmv 6 refused 46 use-lines 2 | bmvt maxrel nX 1.61e-07 -> BOK 1
+   -- phase I 04:08:51 (trip budget reset, max 4)
+   gU1: rc 0 04:10:00 start/end_mC 36750/44625 ram_kB 9053920
+   gU2: rc 0 04:11:09 start/end_mC 42875/43250 ram_kB 9075668
+   gW2: rc 0 04:12:16 start/end_mC 42875/42875 ram_kB 9075384
+   gW8: rc 0 04:13:22 start/end_mC 42375/42375 ram_kB 9031900
+   gP1: rc 0 04:14:33 start/end_mC 42000/44250 ram_kB 9104396
+   gP2: rc 0 04:15:42 start/end_mC 43750/43125 ram_kB 9096620
+   gX8: rc 0 04:16:46 start/end_mC 42875/41125 ram_kB 9059184
+   gZ8: rc 0 04:17:51 start/end_mC 40875/41750 ram_kB 9083860
+      KLD vs B18 -ub 1 (rc 0, PPL 21.6143): U2 0.010667/max 0.278412/top 94.094 | W2 0.002081/max 0.122754/top 97.933 | W8 0.005371/max 0.275420/top 96.555 | P1 0.003386/max 0.287408/top 96.949 | P2 0.002779/max 0.128903/top 98.228
+      KLD int8 vs B18 -ub 1: X8 0.020058/max 0.244688/top 90.354 PPL(Q) 21.868413 (xqk q5/q4 + BMV) | Z8 0.020435/max 0.788512/top 91.240 (stock MMVQ q5/q4, BMV if BOK) | U8 /max /top  | X8 bmv 257 refused 0 use-lines 2 | W8 bmv 257 refused 0 use-lines 2
+   -- phase D 04:17:51 (trip budget reset, max 4)
+   dA1: rc 0 04:18:49 start/end_mC 40875/36000 ram_kB 9076212
+      dA1: rc 0 | INV dump: mode all step 1 N 4 graphs 4 records 8632 nodata 833 MiB 797.8 | bmv n/a use-lines 0
+   dA1b: rc 0 04:19:47 start/end_mC 36000/36000 ram_kB 9084512
+      dA1b: rc 0 | INV dump: mode all step 1 N 4 graphs 4 records 8632 nodata 833 MiB 797.8 | bmv n/a use-lines 0
+   dA2: rc 0 04:20:46 start/end_mC 35500/35500 ram_kB 9072008
+      dA2: rc 0 | INV dump: mode all step 2 N 4 graphs 2 records 6404 nodata 325 MiB 580.8 | bmv n/a use-lines 0
+   dW2: rc 0 04:21:44 start/end_mC 35500/35500 ram_kB 9062184
+      dW2: rc 0 | INV dump: mode all step 2 N 4 graphs 2 records 6404 nodata 325 MiB 580.8 | bmv 2 refused 0 use-lines 2
+   dP1: rc 0 04:22:43 start/end_mC 36000/35500 ram_kB 9070224
+      dP1: rc 0 | INV dump: mode all step 1 N 4 graphs 4 records 8636 nodata 833 MiB 800.5 | bmv n/a use-lines 0
+   dP2: rc 0 04:23:42 start/end_mC 35500/35500 ram_kB 9048424
+      dP2: rc 0 | INV dump: mode all step 2 N 4 graphs 2 records 6406 nodata 325 MiB 581.8 | bmv n/a use-lines 0
+      [C] INVSUM B records 8632: cmp 2087 eq 2087 neq 0 | skip nodata 71 shape 0 onlyB 0 | keys onlyA 183
+      [C] INVMODE ts0 1 ctrl-records 0 noisy-keys 0 noisy-neq-skipped 0
+      [C] INVFIRST none (all compared records bit-equal)
+      [C] INVORIG n 0 |
+      [C] INVUNK n 0 (neq, srcs eq but some src not compared)
+      [C] INVOPS neq by op:
+      [C] INVLOGIT result_output cmp 1 neq 0 argmax-same 1/1 maxabs 0.000e+00 maxref 1.659e+01
+      [A] INVSUM B records 6404: cmp 1419 eq 78 neq 1341 | skip nodata 71 shape 223 onlyB 1489 | keys onlyA 628
+      [A] INVMODE ts0 1 ctrl-records 8632 noisy-keys 0 noisy-neq-skipped 0
+      [A] INVFIRST ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0
+      [A] INVORIG n 12 | GET_ROWS:11:3.906e-03 MUL_MAT:1:2.443e-03
+      [A] INVO 0 ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0 src
+      [A] INVO 1 ~MUL_MAT:a5430a3afe0e#0 MUL_MAT@node_188 maxabs 2.443e-03 rel 1.871e-03 ts 0 src ~IM2COL:1ac71360303c#0:eq
+      [A] INVO 2 ~GET_ROWS:a623652fc50d#0 GET_ROWS@node_5116 maxabs 2.441e-04 rel 5.077e-05 ts 0 src
+      [A] INVO 3 ~GET_ROWS:24dda9087af9#0 GET_ROWS@node_5119 maxabs 9.766e-04 rel 1.145e-04 ts 0 src
+      [A] INVO 4 ~GET_ROWS:8804f88940bc#0 GET_ROWS@node_5122 maxabs 3.906e-03 rel 1.594e-04 ts 0 src
+      [A] INVO 5 ~GET_ROWS:a8690a105690#0 GET_ROWS@node_5125 maxabs 1.953e-03 rel 3.185e-04 ts 0 src
+      [A] INVUNK n 147 (neq, srcs eq but some src not compared) first: hc_gate-1#0 MUL_MAT@hc_gate-1 maxabs 3.598e-03 rel 1.630e-04 ts 0 src ~SILU:f6aa3ca8f711#0:?
+      [A] INVOPS neq by op: MUL_MAT:335:1.791e-02 SCALE:128:4.478e-03 MUL_MAT_ID:117:2.145e-03 MUL:80:1.225e-02 DSV4_HC_PRE:78:1.764e-03 RMS_NORM:70:3.050e+01 GET_ROWS:52:3.906e-03 SIGMOID:50:2.737e-04 SILU:40:4.354e-03 CLAMP:39:5.439e-06
+      [A] INVLOGIT result_output cmp 1 neq 1 argmax-same 1/1 maxabs 1.412e-03 maxref 1.518e+01
+      [W] INVSUM B records 6404: cmp 1419 eq 1405 neq 14 | skip nodata 71 shape 223 onlyB 1489 | keys onlyA 628
+      [W] INVMODE ts0 1 ctrl-records 8632 noisy-keys 0 noisy-neq-skipped 0
+      [W] INVFIRST ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0
+      [W] INVORIG n 12 | SET_ROWS:10:9.211e+00 CUSTOM:1:2.749e+01 GET_ROWS:1:1.504e-33
+      [W] INVO 0 ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0 src
+      [W] INVO 1 ~SET_ROWS:e931df066cfe#0 SET_ROWS@cache_idx_k_l3 (view) maxabs 3.449e+00 rel 7.173e-01 ts 0 src ~CONCAT:70f895ca56b1#0:eq
+      [W] INVO 2 ~SET_ROWS:3c68383b2fb5#0 SET_ROWS@cache_idx_k_l7 (view) maxabs 6.227e+00 rel 7.299e-01 ts 0 src ~CONCAT:086044644e0a#0:eq
+      [W] INVO 3 ~SET_ROWS:30d1b01949c1#0 SET_ROWS@cache_idx_k_l11 (view) maxabs 3.826e+00 rel 1.562e-01 ts 0 src ~CONCAT:18d1774b20de#0:eq
+      [W] INVO 4 ~SET_ROWS:51af09d07c28#0 SET_ROWS@cache_idx_k_l15 (view) maxabs 4.430e+00 rel 7.223e-01 ts 0 src ~CONCAT:7ebf43113e1d#0:eq
+      [W] INVO 5 ~SET_ROWS:5384fa8a8c17#0 SET_ROWS@cache_idx_k_l19 (view) maxabs 9.211e+00 rel 1.000e+00 ts 0 src ~CONCAT:4c40f0f76e5c#0:eq
+      [W] INVUNK n 0 (neq, srcs eq but some src not compared)
+      [W] INVOPS neq by op: SET_ROWS:10:9.211e+00 CUSTOM:2:6.942e+01 GET_ROWS:1:1.504e-33 RMS_NORM:1:3.050e+01
+      [W] INVLOGIT result_output cmp 1 neq 0 argmax-same 1/1 maxabs 0.000e+00 maxref 1.518e+01
+      [P] INVSUM B records 6406: cmp 1420 eq 1406 neq 14 | skip nodata 71 shape 223 onlyB 1489 | keys onlyA 628
+      [P] INVMODE ts0 1 ctrl-records 8632 noisy-keys 0 noisy-neq-skipped 0
+      [P] INVFIRST ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0
+      [P] INVORIG n 12 | SET_ROWS:10:9.211e+00 CUSTOM:1:2.749e+01 GET_ROWS:1:1.504e-33
+      [P] INVO 0 ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0 src
+      [P] INVO 1 ~SET_ROWS:e931df066cfe#0 SET_ROWS@cache_idx_k_l3 (view) maxabs 3.449e+00 rel 7.173e-01 ts 0 src ~CONCAT:70f895ca56b1#0:eq
+      [P] INVO 2 ~SET_ROWS:3c68383b2fb5#0 SET_ROWS@cache_idx_k_l7 (view) maxabs 6.227e+00 rel 7.299e-01 ts 0 src ~CONCAT:086044644e0a#0:eq
+      [P] INVO 3 ~SET_ROWS:30d1b01949c1#0 SET_ROWS@cache_idx_k_l11 (view) maxabs 3.826e+00 rel 1.562e-01 ts 0 src ~CONCAT:18d1774b20de#0:eq
+      [P] INVO 4 ~SET_ROWS:51af09d07c28#0 SET_ROWS@cache_idx_k_l15 (view) maxabs 4.430e+00 rel 7.223e-01 ts 0 src ~CONCAT:7ebf43113e1d#0:eq
+      [P] INVO 5 ~SET_ROWS:5384fa8a8c17#0 SET_ROWS@cache_idx_k_l19 (view) maxabs 9.211e+00 rel 1.000e+00 ts 0 src ~CONCAT:4c40f0f76e5c#0:eq
+      [P] INVUNK n 0 (neq, srcs eq but some src not compared)
+      [P] INVOPS neq by op: SET_ROWS:10:9.211e+00 CUSTOM:2:6.942e+01 GET_ROWS:1:1.504e-33 RMS_NORM:1:3.050e+01
+      [P] INVLOGIT result_output cmp 1 neq 0 argmax-same 1/1 maxabs 0.000e+00 maxref 1.518e+01
+      inv files MiB: 4149 (removed)
+   -- phase S 04:23:47 (trip budget reset, max 4)
+   [H639] 11 prompts 3365 chars, port 18592, clean B18 -ub 1 chat 9e884f2b/512, -c 2048 -np 1 -b 256 --cache-ram 0 --ctx-checkpoints 0 -t 4, MT = -ub 8 --spec-type draft-mtp --spec-draft-n-max, W = GGML_VK_VIOLA_BMV=1 (BOK 1)
+   sS8: rc 0 04:25:01 start/end_mC 35875/42875 ram_kB 9034572
+      sS8: rc 0 | ok 11/11 id 11/11 (div -) idS8 11/11 (div -) tps 130.34 pms 6.21 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6079/7360 MiB mav 1281 mbuf 13269 | chat cd6a18da/525 | replay 1492/1384/13/0 | bmv n/a use-lines 0
+   sM2: rc 0 04:26:17 start/end_mC 42625/43625 ram_kB 9076616
+      sM2: rc 0 | ok 11/11 id 5/11 (div 40) idS8 5/11 (div 40) tps 117.69 pms 4.78 | draft 1174 acc 801 rate 0.682 len 2.36 pos (0.776,0.581) | ms/step 20.28 draft 3.14 | vram/gtt peak 6135/7807 MiB mav 908 mbuf 13732 | chat cd6a18da/525 | replay 2560/589/603/0 | bmv n/a use-lines 0
+   sW8: rc 0 04:27:37 start/end_mC 43750/43250 ram_kB 9066704
+      sW8: rc 0 | ok 11/11 id 4/11 (div 3) idS8 4/11 (div 3) tps 130.93 pms 3.63 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6079/7360 MiB mav 1347 mbuf 13269 | chat 38b5a6cc/532 | replay 1492/1384/13/0 | bmv 95 refused 0 use-lines 2
+   sWM2: rc 0 04:29:03 start/end_mC 43125/42875 ram_kB 9086256
+      sWM2: rc 0 | ok 11/11 id 4/11 (div 3) idS8 4/11 (div 3) tps 115.83 pms 4.25 | draft 1193 acc 793 rate 0.665 len 2.32 pos (0.763,0.561) | ms/step 20.29 draft 3.14 | vram/gtt peak 6134/7811 MiB mav 879 mbuf 13732 | chat 38b5a6cc/532 | replay 2594/598/610/0 | bmv 693 refused 693 use-lines 2
+   sX8: rc 0 04:30:26 start/end_mC 42875/42375 ram_kB 9056904
+      sX8: rc 0 | ok 11/11 id 0/11 (div 2) idS8 0/11 (div 2) tps 130.80 pms 3.76 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6080/7360 MiB mav 1341 mbuf 13269 | chat fe6b9838/522 | replay 1492/1384/13/0 | bmv 95 refused 0 use-lines 2
+   sXM2: rc 0 04:31:42 start/end_mC 42000/42250 ram_kB 9184792
+      sXM2: rc 0 | ok 11/11 id 2/11 (div 2) idS8 2/11 (div 2) tps 112.76 pms 3.91 | draft 1183 acc 799 rate 0.675 len 2.34 pos (0.780,0.563) | ms/step 20.99 draft 3.13 | vram/gtt peak 6135/7803 MiB mav 938 mbuf 13732 | chat 4ef55409/541 | replay 2574/593/603/0 | bmv 689 refused 689 use-lines 2
+SPEC S8: ok 11/11 id 11/11 (div -) idS8 11/11 (div -) tps 130.34 pms 6.21 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6079/7360 MiB mav 1281 mbuf 13269 | chat cd6a18da/525
+SPEC M2: ok 11/11 id 5/11 (div 40) idS8 5/11 (div 40) tps 117.69 pms 4.78 | draft 1174 acc 801 rate 0.682 len 2.36 pos (0.776,0.581) | ms/step 20.28 draft 3.14 | vram/gtt peak 6135/7807 MiB mav 908 mbuf 13732 | chat cd6a18da/525
+SPEC W8: ok 11/11 id 4/11 (div 3) idS8 4/11 (div 3) tps 130.93 pms 3.63 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6079/7360 MiB mav 1347 mbuf 13269 | chat 38b5a6cc/532
+SPEC WM2: ok 11/11 id 4/11 (div 3) idS8 4/11 (div 3) tps 115.83 pms 4.25 | draft 1193 acc 793 rate 0.665 len 2.32 pos (0.763,0.561) | ms/step 20.29 draft 3.14 | vram/gtt peak 6134/7811 MiB mav 879 mbuf 13732 | chat 38b5a6cc/532
+SPEC X8: ok 11/11 id 0/11 (div 2) idS8 0/11 (div 2) tps 130.80 pms 3.76 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6080/7360 MiB mav 1341 mbuf 13269 | chat fe6b9838/522
+SPEC XM2: ok 11/11 id 2/11 (div 2) idS8 2/11 (div 2) tps 112.76 pms 3.91 | draft 1183 acc 799 rate 0.675 len 2.34 pos (0.780,0.563) | ms/step 20.99 draft 3.13 | vram/gtt peak 6135/7803 MiB mav 938 mbuf 13732 | chat 4ef55409/541
+SPEC vsW8 W8: ok 11/11 id 11/11 (div -) idS8 11/11 (div -) tps 130.93 pms 3.63 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6079/7360 MiB mav 1347 mbuf 13269 | chat 38b5a6cc/532
+SPEC vsW8 WM2: ok 11/11 id 7/11 (div 53) idS8 7/11 (div 53) tps 115.83 pms 4.25 | draft 1193 acc 793 rate 0.665 len 2.32 pos (0.763,0.561) | ms/step 20.29 draft 3.14 | vram/gtt peak 6134/7811 MiB mav 879 mbuf 13732 | chat 38b5a6cc/532
+SPEC vsX8 X8: ok 11/11 id 11/11 (div -) idS8 11/11 (div -) tps 130.80 pms 3.76 | draft 0 acc 0 rate n/a len n/a pos (n/a) | ms/step n/a draft n/a | vram/gtt peak 6080/7360 MiB mav 1341 mbuf 13269 | chat fe6b9838/522
+SPEC vsX8 XM2: ok 11/11 id 1/11 (div 2) idS8 1/11 (div 2) tps 112.76 pms 3.91 | draft 1183 acc 799 rate 0.675 len 2.34 pos (0.780,0.563) | ms/step 20.99 draft 3.13 | vram/gtt peak 6135/7803 MiB mav 938 mbuf 13732 | chat 4ef55409/541
+   -- phase V 04:31:42 (trip budget reset, max 4)
+   bF4: rc 0 04:32:59 start/end_mC 37250/35375 ram_kB 9072168
+      PTYPE bF4 rc 0 sclk no decode window (2716 samples) | blocks 2 total 34522 | dense 17427: q8_0 5039 q5_K 4067 iq4_xs 3868 q4_K 1673 f16 967 bf16 914 | moe 9587: iq3_s 4759 iq2_s 1841 iq2_xxs 1220 iq2_xs 768 iq3_xxs 691 iq1_m 308 | other 7508 | top iq4_xs/m12288/n4 2405 q8_0/m260/n4 2040 q5_K/m12288/n4 1898
+   bF8: rc 0 04:34:17 start/end_mC 35000/35000 ram_kB 9060904
+      PTYPE bF8 rc 0 sclk no decode window (2741 samples) | blocks 2 total 28247 | dense 16855: iq4_xs 5335 q5_K 4426 q8_0 3802 q4_K 1151 bf16 752 f16 687 | moe 7580: iq3_s 4344 iq2_s 1327 iq3_xxs 691 iq2_xxs 589 iq2_xs 505 iq1_m 124 | other 3812 | top iq4_xs/m12288/n8 3464 q5_K/m12288/n8 2491 q8_0/m260/n8 1466
+   bW8: rc 0 04:35:34 start/end_mC 35375/35500 ram_kB 9064204
+      PTYPE bW8 rc 0 sclk no decode window (2745 samples) | blocks 2 total 28243 | dense 16847: iq4_xs 5334 q5_K 4425 q8_0 3782 q4_K 1141 bf16 776 f16 688 | moe 7588: iq3_s 4356 iq2_s 1330 iq3_xxs 689 iq2_xxs 583 iq2_xs 509 iq1_m 121 | other 3808 | top iq4_xs/m12288/n8 3452 q5_K/m12288/n8 2497 q8_0/m260/n8 1457
+   bX8: rc 0 04:36:52 start/end_mC 35375/35875 ram_kB 9023524
+      PTYPE bX8 rc 0 sclk no decode window (2748 samples) | blocks 2 total 26101 | dense 14723: iq4_xs 5322 q8_0 3813 q5_K 2685 bf16 773 q4_K 743 f16 689 | moe 7569: iq3_s 4343 iq2_s 1327 iq3_xxs 686 iq2_xxs 584 iq2_xs 508 iq1_m 120 | other 3809 | top iq4_xs/m12288/n8 3456 q8_0/m260/n8 1479 iq4_xs/m8192/n8 1401
+      PERF bF4 rc 0: p4 total 34522 us | dense 17427 moe 9587 viola 13 fa 217 gdn 122 other 7155 | x p1: dense 0.37 moe 0.55 total 0.36
+      PERF bF8 rc 0: p4 total 28247 us | dense 16855 moe 7580 viola 11 fa 108 gdn 61 other 3632 | x p1: dense 0.23 moe 0.27 total 0.22
+      PERF bW8 rc 0: p4 total 28243 us | dense 16847 moe 7588 viola 11 fa 108 gdn 61 other 3628 | x p1: dense 0.32 moe 0.31 total 0.27
+      PERF bX8 rc 0: p4 total 26101 us | dense 14723 moe 7569 viola 11 fa 107 gdn 61 other 3629 | x p1: dense 0.18 moe 0.28 total 0.19
+      PLE conv op us (last run): p4 F 135.48 W  | p8 F 32.24 W 43.36
+GATE H640 bmvt B0 gpu C 8192 bitwise-cols 0/35 maxrel nX 3.64e-03 n1 1.61e-07 | B1 gpu C 8192 bitwise-cols 35/35 maxrel nX 1.61e-07 n1 1.61e-07 | tbo ok 864 fail 0 BOK 1 | KLD vs B18 ub1: U2 0.010667/max 0.278412/top 94.094 | W2 0.002081/max 0.122754/top 97.933 | W8 0.005371/max 0.275420/top 96.555 | P1 0.003386 P2 0.002779 | int8 X8 0.020058/90.354 PPL 21.868413 Z8 0.020435/91.240 U8  | INV W  6404: cmp 1419 eq 1405 neq 14 | skip nodata 71 shape 223 onlyB  ORIG n 12 | SET_ROWS:10:9.211e+00 CUSTOM:1:2.749e+01 GET_ROWS:1:1.504e-33 | P  6406: cmp 1420 eq 1406 neq 14 | skip nodata 71 shape 223 onlyB  ORIG n 12 | SET_ROWS:10:9.211e+00 CUSTOM:1:2.749e+01 GET_ROWS:1:1.504e-33 o0 ~GET_ROWS:1befb0bcb0bf#0 GET_ROWS@node_3 maxabs 1.504e-33 rel 1.504e-03 ts 0 src | chat S8 cd6a18da/525 W8 38b5a6cc/532 X8 fe6b9838/522 B18ub1 9e884f2b/512 | spec M2 id 5/11 (div 40) WM2-vsW8 id 7/11 (div 53) XM2-vsX8 id 1/11 (div 2) | tps S8 130.34 M2 117.69 W8 130.93 WM2 115.83 X8 130.80 XM2 112.76 | PLE us p8 F/W 32.24/43.36 | perf total/dense/moe/other us p4 F 34522/17427/9587/7155 p8 F 28247/16855/7580/3632 W 28243/16847/7588/3628 X 26101/14723/7569/3629
+   w12 known-answer T/P/O g40 chain env after: 128/128 exact OK
+TELEMETRY T start/peak 37/71.2 C | clk min/median/max 500/500/2350 MHz | fan 255
+[gpu end] 04:36:54, fans: 2 216
+[gpu rc 0] 04:36:55, fans: 2 177

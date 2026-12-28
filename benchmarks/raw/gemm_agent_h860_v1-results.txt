@@ -1,0 +1,101 @@
+##### h860_kit_v1 2026-12-24 06:44:20 | MemAv 14098 eff 14103 MiB disk 201136 MiB | vram 33 gtt 73 MiB | gov  | AMDRE this boot 0 | load 2.35 1.96 2.42
+   H814 es for reference (old GGUF): raw1-16 20.83 raw17-64 24.41 raw65+ 30.20 all 29.64 | reply1-16 31.79 reply17-64 29.61 reply65+ 33.15 prompt 23.48 | per-reply 1001.0:32.02/26.12/31.75 0.0:31.87/27.55/30.61 0.1:30.83/34.48/38.70 0.2:32.73/31.23/36.27 0.3:31.58/30.08/29.84
+   mixA lm=q5_K,dffn=q6_K,shx=q6_K,gqkv=q5_K,att=q6_K,te=q4_K CHK OK changed 194 size MiB 5060
+   mixB lm=q5_K,dffn=q6_K,shx=q6_K,gqkv=q4_K,att=q6_K,te=q4_K CHK OK changed 194 size MiB 4862
+   reset lists OK | extra experts to read after a cold start (text 2, mean per reply): c0 0 c1 0 p64 1020 h64 1057 pa 1513
+   self-check OK: build-v196 + build-v172 markers | WARM OK rows 67 layers 28 prompt-first/layer min 75 mean 113 max 168 | gpufreq node no temp_limit 90 fan mode 2
+   RAW GB/s seq4 2.78 r3q8 2.97 e512q8 2.59 e512q16 2.59 max 2.97 | age 2.8 d LOW(<3.5)
+   build-v219 exists - reuse
+   slot file Fm VERIFY OK, Fb (mixB trunk) ok 1 | disk 187154 MiB
+   build-v219 OK (37 s incl. slot file) | OK src_v219 5 files ce2c764e
+   fan full: 1 255
+   pre-cool 90 s done, T start 40 C | MemAv 14176 eff 14182 | perf gov writable 0
+   ks [nogov]: steady 32.217 ms | b 0.003776 | gprows 5454 gpbad 0
+   hcx_v2 wg 512 rc 0 | us per write+read: f0 47.40 f1 27.42 f3 10.10 f7 8.06 f0 47.43 f1 27.49 f3 10.12 f7 8.05 | HCX DONE bad 0 worst 1.0e-07 control 18 of 18
+   hcx_v2 wg 1024 rc 0 | us per write+read: f0 47.38 f1 27.40 f3 10.05 f7 7.97 f0 47.40 f1 27.45 f3 10.09 f7 7.97 | HCX DONE bad 0 worst 1.0e-07 control 18 of 18
+   hcx_v2 wg 256 rc 0 | us per write+read: f0 47.39 f1 27.38 f3 10.59 f7 9.14 f0 47.34 f1 27.39 f3 10.60 f7 9.09 | HCX DONE bad 0 worst 8.3e-08 control 18 of 18
+   HCX L5 T1 cpu stock s 3.2e-08 r 7.9e-08 | f0 s 2.7e-04 r 2.1e-04 own 5.6e-08 | f1 s 3.2e-08 r 8.3e-08 own 7.5e-08 | f2 s 2.7e-04 r 2.1e-04 own 5.6e-08 | f3 s 3.2e-08 r 8.3e-08 own 7.5e-08 | f7 s 3.2e-08 r 8.3e-08 own 7.5e-08
+   STOCKMM L5 T1 error vs exact / vs fp16 operands: mix*s 2.7e-04 / 0.0e+00 | w*u 2.4e-04 / 0.0e+00 | read*s 3.6e-08 / 2.8e-04
+   k1 [nogov]: steady 30.016 ms | b 0.004322 | gprows 5454 gpbad 0
+   k3 [nogov]: steady 26.837 ms | b 0.004322 | gprows 5454 gpbad 0
+   k7 [nogov]: steady 26.619 ms | b 0.004322 | gprows 5454 gpbad 0
+   k7b [nogov]: steady 27.031 ms | b 0.004322 | gprows 5454 gpbad 0
+   k3b [nogov]: steady 26.830 ms | b 0.004322 | gprows 5454 gpbad 0
+   k1b [nogov]: steady 29.832 ms | b 0.004322 | gprows 5454 gpbad 0
+   ksb [nogov]: steady 32.079 ms | b 0.003776 | gprows 5454 gpbad 0
+   k7w [nogov]: steady 26.664 ms | b 0.004032 | gprows 5454 gpbad 0
+   F zero-miss steady ms stock 32.148, write 29.924, write+read 26.834, one job 26.825, wg1024 26.664 | KLD 0.003776 / 0.004322 / 0.004322 / 0.004322
+   pH [nogov]: steady 45.184 ms | b 0.004322 | gprows 5454 gpbad 0
+   pH WT jobs/tok 1466 sum 33.68 ms floor 3.84 us | under 10 us: 852 jobs 4.76 ms | bytes 5.37 GB = 9.97 ms (E)
+   pH WT top waste: node [MUL_MAT+CONCAT MUL_MAT_VEC f32 m=1] 53x 66.6 us/job 3.51 ms ; ffn_moe_down [MUL_MAT_ID+MUL MUL_MAT_ID_VEC mxfp] 28x 88.7 us/job 1.61 ms ; node [ADD+ADD+ADD+ADD+ADD+ADD+ADD+ADD+AD] 28x 55.7 us/job 1.56 ms ; ffn_moe_up [MUL_MAT_ID+SCALE+TANH+SCALE+RELU+S] 28x 84.9 us/job 1.50 ms ; node [PAD] 96x 12.0 us/job 1.15 ms ; norm [RMS_NORM+MUL RMS_NORM(768,1,1,1)] 28x 38.6 us/job 1.08 ms ; node [MUL_MAT_VEC q8_0 m=9216 n=1 k=3072] 32x 84.8 us/job 0.92 ms ; node [GATED_DELTA_NET] 32x 27.5 us/job 0.88 ms
+   pH WT merge (E): 28x 9 jobs 1.22 ms save 0.86: ffn_moe_probs > ffn_moe_argsort > ffn_moe_weights > ffn_moe_weights_sum > ffn_moe_weights_ ; 63x 2 jobs 0.85 ms save 0.24: node > node ; 28x 2 jobs 0.34 ms save 0.11: hcx_wr > hcx_r ; 8x 2 jobs 0.09 ms save 0.03: norm > norm_w ; 8x 2 jobs 0.10 ms save 0.03: node > norm
+   es [nogov]: 19.983 t/s steady16 23.457 | akld 0.04661 | hit 0.6590 51.2 MB/tok ssd 1128 wait 7.11 | pfuse 12011 pfwaste 1192 | memav 1834
+   es akld 0.04661 (b 0.041886 c 0.047568) p99 b 0.60209 c 0.51597 top1 b 0.95312 c 0.94637 | 51.2 MB/tok heavy 2.31 light 93.16 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   es SEG reply 1-16/17-64/65+ heavy 1.88/2.04/1.45 light 89.11/92.40/89.19 reads 14.41/15.85/12.38 ms 41.23/42.48/40.23 n 80/240/442 | rstn 0 rsts 0.000 trc 960
+   es2 [nogov]: 23.175 t/s steady16 24.730 | akld 0.06749 | hit 0.7073 39.3 MB/tok ssd 916 wait 13.04 | pfuse 26160 pfwaste 2529 | memav 1803
+   es2 akld 0.06749 (b 0.067493 c 0.000000) p99 b 0.78790 c 0.00000 top1 b 0.90375 c 0.00000 | 39.3 MB/tok heavy 1.52 light 80.43 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   es2 SEG reply 1-16/17-64/65+ heavy 2.05/1.48/1.06 light 90.16/81.57/77.05 reads 16.73/11.49/10.71 ms 43.21/40.39/39.32 n 128/384/1888 | rstn 0 rsts 0.000 trc 2654
+   hx [nogov]: 21.544 t/s steady16 25.569 | akld 0.04644 | hit 0.6603 51.2 MB/tok ssd 1222 wait 8.24 | pfuse 12017 pfwaste 1203 | memav 1757
+   hx akld 0.04644 (b 0.042637 c 0.047202) p99 b 0.54793 c 0.51581 top1 b 0.96094 c 0.94795 | 51.2 MB/tok heavy 2.31 light 92.79 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   hx SEG reply 1-16/17-64/65+ heavy 1.88/2.01/1.43 light 89.14/92.00/88.70 reads 14.41/15.87/12.37 ms 37.94/38.87/36.32 n 80/240/442 | rstn 0 rsts 0.000 trc 960
+   hx2 [nogov]: 25.494 t/s steady16 27.385 | akld 0.06709 | hit 0.7080 39.3 MB/tok ssd 1008 wait 17.50 | pfuse 26197 pfwaste 2514 | memav 1813
+   hx2 akld 0.06709 (b 0.067088 c 0.000000) p99 b 0.73783 c 0.00000 top1 b 0.90875 c 0.00000 | 39.3 MB/tok heavy 1.53 light 80.22 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   hx2 SEG reply 1-16/17-64/65+ heavy 2.13/1.47/1.08 light 89.91/81.49/76.84 reads 16.86/11.51/10.73 ms 39.91/36.31/35.24 n 128/384/1888 | rstn 0 rsts 0.000 trc 2654
+   fhx FREE turns 26 loops 0 empty 0 eog 17 math 12/12 wrong - | same text as base until 0.35 of the answer (mean) | gen 3478 bad 0 gen_tps 28.604
+   bx [nogov]: 22.262 t/s steady16 26.906 | akld 0.05367 | hit 0.6591 51.5 MB/tok ssd 1284 wait 9.19 | pfuse 12011 pfwaste 1231 | memav 4199
+   bx akld 0.05367 (b 0.041123 c 0.056202) p99 b 0.46213 c 0.79146 top1 b 0.95312 c 0.93691 | 51.5 MB/tok heavy 2.37 light 93.08 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   bx SEG reply 1-16/17-64/65+ heavy 1.93/2.08/1.43 light 89.49/92.21/88.97 reads 14.53/15.91/12.42 ms 35.36/37.11/34.34 n 80/240/442 | rstn 0 rsts 0.000 trc 960
+   bx2: page pool still 1579 MiB after 9 passes
+   bx2 [nogov]: 26.178 t/s steady16 28.289 | akld 0.07075 | hit 0.7082 39.2 MB/tok ssd 1032 wait 19.07 | pfuse 26097 pfwaste 2525 | memav 4193
+   bx2 akld 0.07075 (b 0.070754 c 0.000000) p99 b 0.89059 c 0.00000 top1 b 0.90667 c 0.00000 | 39.2 MB/tok heavy 1.51 light 80.19 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   bx2 SEG reply 1-16/17-64/65+ heavy 1.98/1.45/1.07 light 90.30/81.30/76.79 reads 16.67/11.52/10.66 ms 38.68/35.02/33.95 n 128/384/1888 | rstn 0 rsts 0.000 trc 2654
+   F with mixB trunk: NO-GO (quality) akld text 1 0.05367 text 2 0.07075 (H856 mixB alone 0.05183 / 0.06978), free-running not run
+   F merged hyper-connection jobs: GO (correct, speed to be timed at 60 CUs) HCX=7 | akld text 1 0.04644 vs 0.04661, text 2 0.06709 vs 0.06749, free-running math 12/12 loops 0 | zero-miss (36 CUs, no speed verdict) steady ms stock 32.148, write 29.924, write+read 26.834, one job 26.825, wg1024 26.664 | KLD 0.003776 / 0.004322 / 0.004322 / 0.004322 | jobs (H858 stock: 1838 per token, 38.79 ms one by one) now jobs/tok 1466 sum 33.68 ms floor 3.84 us | under 10 us: 852 jobs 4.76 ms | bytes 5.37 GB = 9.97 ms (E) | standalone us per write+read wg512: f0 47.40 f1 27.42 f3 10.10 f7 8.06 f0 47.43 f1 27.49 f3 10.12 f7 8.05 | HCX DONE bad 0 worst 1.0e-07 control 18 of 18
+   c0: page pool still 1436 MiB after 9 passes
+   c0: rc 143 8 s (see ~/viola12/agent_gemm/qw4/h860/c0.log)
+   c0: killed by the memory guard -> drain + one retry
+   c0: page pool still 5066 MiB after 9 passes
+   c0 [nogov]: 16.663 t/s steady16 18.953 | akld 0.04815 | hit 0.6647 76.5 MB/tok ssd 1383 wait 8.11 | pfuse 13033 pfwaste 1334 | memav 1821
+   c0 akld 0.04815 (b 0.036383 c 0.050526) p99 b 0.39271 c 0.65442 top1 b 0.94531 c 0.94322 | 76.5 MB/tok heavy 2.44 light 91.43 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   c0 SEG reply 1-16/17-64/65+ heavy 2.96/2.02/1.38 light 88.78/89.37/87.10 reads 21.23/17.87/12.65 ms 149.78/44.28/40.52 n 80/240/442 | rstn 6370 rsts 8.260 trc 960
+   c1: page pool still 1340 MiB after 9 passes
+   c1 [nogov]: 16.879 t/s steady16 19.169 | akld 0.04889 | hit 0.6682 74.8 MB/tok ssd 1367 wait 7.54 | pfuse 12604 pfwaste 1303 | memav 1795
+   c1 akld 0.04889 (b 0.030999 c 0.052504) p99 b 0.33130 c 0.51643 top1 b 0.96875 c 0.93849 | 74.8 MB/tok heavy 2.34 light 90.57 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   c1 SEG reply 1-16/17-64/65+ heavy 2.75/1.97/1.34 light 84.95/87.33/87.11 reads 19.14/17.01/12.44 ms 146.22/43.54/40.47 n 80/240/442 | rstn 6383 rsts 8.099 trc 960
+   p64 [nogov]: 17.405 t/s steady16 19.755 | akld 0.04272 | hit 0.6967 69.4 MB/tok ssd 1302 wait 7.17 | pfuse 12075 pfwaste 1313 | memav 1811
+   p64 akld 0.04272 (b 0.033151 c 0.044651) p99 b 0.40552 c 0.50834 top1 b 0.96094 c 0.93060 | 69.4 MB/tok heavy 2.11 light 82.83 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   p64 SEG reply 1-16/17-64/65+ heavy 0.85/1.65/1.29 light 62.70/75.90/81.07 reads 13.36/15.69/12.41 ms 129.42/42.61/40.52 n 80/240/442 | rstn 5521 rsts 7.148 trc 960
+   h64: page pool still 1403 MiB after 9 passes
+   h64: rc 143 9 s (see ~/viola12/agent_gemm/qw4/h860/h64.log)
+   h64: killed by the memory guard -> drain + one retry
+   h64: page pool still 2814 MiB after 9 passes
+   h64 [nogov]: 16.877 t/s steady16 19.636 | akld 0.05341 | hit 0.6792 69.8 MB/tok ssd 1305 wait 7.93 | pfuse 12551 pfwaste 1310 | memav 1831
+   h64 akld 0.05341 (b 0.033151 c 0.057501) p99 b 0.40552 c 0.76302 top1 b 0.96094 c 0.93060 | 69.8 MB/tok heavy 2.25 light 87.57 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   h64 SEG reply 1-16/17-64/65+ heavy 1.62/1.95/1.34 light 74.41/83.47/84.95 reads 16.71/17.05/12.48 ms 126.47/44.24/40.79 n 80/240/442 | rstn 5011 rsts 6.674 trc 960
+   pa [nogov]: 17.153 t/s steady16 19.623 | akld 0.04524 | hit 0.6964 70.9 MB/tok ssd 1323 wait 7.96 | pfuse 12451 pfwaste 1305 | memav 1822
+   pa akld 0.04524 (b 0.036790 c 0.046945) p99 b 0.45114 c 0.51322 top1 b 0.94531 c 0.93375 | 70.9 MB/tok heavy 2.22 light 82.79 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   pa SEG reply 1-16/17-64/65+ heavy 1.15/1.90/1.32 light 63.51/76.39/80.45 reads 15.55/16.60/12.50 ms 132.22/43.88/40.21 n 80/240/442 | rstn 5486 rsts 7.212 trc 960
+   i1 [nogov]: 20.031 t/s steady16 23.252 | akld 0.04978 | hit 0.6603 50.8 MB/tok ssd 1112 wait 7.71 | pfuse 11927 pfwaste 1214 | memav 1750
+   i1 akld 0.04978 (b 0.036498 c 0.052463) p99 b 0.42970 c 0.68143 top1 b 0.93750 c 0.94795 | 50.8 MB/tok heavy 2.27 light 92.84 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   i1 SEG reply 1-16/17-64/65+ heavy 1.62/2.04/1.44 light 88.44/92.04/89.31 reads 14.01/15.90/12.39 ms 41.05/42.68/40.60 n 80/240/442 | rstn 0 rsts 0.000 trc 960
+   c02 [nogov]: 19.903 t/s steady16 21.045 | akld 0.07319 | hit 0.6986 56.8 MB/tok ssd 1136 wait 16.26 | pfuse 28443 pfwaste 2745 | memav 1771
+   c02 akld 0.07319 (b 0.073190 c 0.000000) p99 b 0.79796 c 0.00000 top1 b 0.90125 c 0.00000 | 56.8 MB/tok heavy 1.81 light 82.58 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   c02 SEG reply 1-16/17-64/65+ heavy 3.20/2.73/1.14 light 89.84/88.45/78.67 reads 20.88/17.18/11.02 ms 161.74/44.95/40.05 n 128/384/1888 | rstn 11359 rsts 14.735 trc 2654
+   c12 [nogov]: 19.860 t/s steady16 21.062 | akld 0.07396 | hit 0.7023 56.2 MB/tok ssd 1126 wait 16.55 | pfuse 28036 pfwaste 2674 | memav 1815
+   c12 akld 0.07396 (b 0.073959 c 0.000000) p99 b 0.79485 c 0.00000 top1 b 0.90667 c 0.00000 | 56.2 MB/tok heavy 1.76 light 81.60 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   c12 SEG reply 1-16/17-64/65+ heavy 3.05/2.60/1.12 light 86.53/85.53/78.16 reads 19.09/16.48/10.95 ms 161.53/44.72/40.02 n 128/384/1888 | rstn 11381 rsts 14.889 trc 2654
+   p642 [nogov]: 20.602 t/s steady16 21.814 | akld 0.05815 | hit 0.7334 51.2 MB/tok ssd 1060 wait 14.81 | pfuse 26959 pfwaste 2683 | memav 1795
+   p642 akld 0.05815 (b 0.058154 c 0.000000) p99 b 0.75214 c 0.00000 top1 b 0.90875 c 0.00000 | 51.2 MB/tok heavy 1.43 light 73.21 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   p642 SEG reply 1-16/17-64/65+ heavy 1.31/1.29/1.05 light 71.20/66.80/71.42 reads 15.48/13.02/10.86 ms 136.18/41.40/40.12 n 128/384/1888 | rstn 9218 rsts 12.064 trc 2654
+   h642 [nogov]: 20.643 t/s steady16 22.022 | akld 0.05977 | hit 0.7258 50.9 MB/tok ssd 1063 wait 15.64 | pfuse 27634 pfwaste 2701 | memav 1792
+   h642 akld 0.05977 (b 0.059768 c 0.000000) p99 b 0.65484 c 0.00000 top1 b 0.90958 c 0.00000 | 50.9 MB/tok heavy 1.53 light 75.25 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   h642 SEG reply 1-16/17-64/65+ heavy 2.50/1.51/1.04 light 84.13/72.27/72.23 reads 19.42/14.17/10.86 ms 128.51/42.34/39.87 n 128/384/1888 | rstn 8020 rsts 10.591 trc 2654
+   i12 [nogov]: 22.652 t/s steady16 24.181 | akld 0.06719 | hit 0.7096 39.1 MB/tok ssd 893 wait 15.28 | pfuse 26066 pfwaste 2557 | memav 1787
+   i12 akld 0.06719 (b 0.067194 c 0.000000) p99 b 0.71401 c 0.00000 top1 b 0.90958 c 0.00000 | 39.1 MB/tok heavy 1.50 light 79.82 | late/tok heavy 0.00 pf 0.00 rows 0.00 all-late 0
+   i12 SEG reply 1-16/17-64/65+ heavy 1.98/1.47/1.08 light 89.80/81.12/76.46 reads 16.64/11.59/10.73 ms 44.25/41.21/40.15 n 128/384/1888 | rstn 0 rsts 0.000 trc 2654
+   fli FREE turns 26 loops 0 empty 0 eog 16 math 12/12 wrong - | same text as base until 0.29 of the answer (mean) | gen 3448 bad 0 gen_tps 25.032
+   D start order: GO (cold replies, heavy misses per token at 1-16: 3.11 -> 2.93, x0.942; continuous akld 0.04978/0.06719 vs 0.04661/0.06749; free-running math 12/12 loops 0) | warm start: GO best p64 (x0.386 vs fixed order, pause 1.33 s estimate from 2.38 GiB/s measured) | es[heavy 1.98/1.70 reads 15.84/13.17 akld 0.04661/0.06749] c0[heavy 3.11/2.46 reads 21.01/17.45 akld 0.04815/0.07319] c1[heavy 2.93/2.36 reads 19.11/16.68 akld 0.04889/0.07396] p64[heavy 1.13/1.43 reads 14.66/14.05 akld 0.04272/0.05815] h64[heavy 2.16/1.68 reads 18.38/15.28 akld 0.05341/0.05977] pa(text 1 only)[heavy 1.15/1.90 akld 0.04524]
+   fan normal: 2 255
+   T start/peak 40/41.1 C | clk min/median/max na MHz | fan 255
+HEADLINE H860 DECODE_MISSION F2 + D: F merged hyper-connection jobs: GO (correct, speed to be timed at 60 CUs) HCX=7 | akld text 1 0.04644 vs 0.04661, text 2 0.06709 vs 0.06749, free-running math 12/12 loops 0 | zero-miss (36 CUs, no speed verdict) steady ms stock 32.148, write 29.924, write+read 26.834, one job 26.825, wg1024 26.664 | KLD 0.003776 / 0.004322 / 0.004322 / 0.004322 | jobs (H858 stock: 1838 per token, 38.79 ms one by one) now jobs/tok 1466 sum 33.68 ms floor 3.84 us | under 10 us: 852 jobs 4.76 ms | bytes 5.37 GB = 9.97 ms (E) | standalone us per write+read wg512: f0 47.40 f1 27.42 f3 10.10 f7 8.06 f0 47.43 f1 27.49 f3 10.12 f7 8.05 | HCX DONE bad 0 worst 1.0e-07 control 18 of 18 | with mixB trunk: NO-GO (quality) akld text 1 0.05367 text 2 0.07075 (H856 mixB alone 0.05183 / 0.06978), free-running not run | D start order: GO (cold replies, heavy misses per token at 1-16: 3.11 -> 2.93, x0.942; continuous akld 0.04978/0.06719 vs 0.04661/0.06749; free-running math 12/12 loops 0) | warm start: GO best p64 (x0.386 vs fixed order, pause 1.33 s estimate from 2.38 GiB/s measured) | es[heavy 1.98/1.70 reads 15.84/13.17 akld 0.04661/0.06749] c0[heavy 3.11/2.46 reads 21.01/17.45 akld 0.04815/0.07319] c1[heavy 2.93/2.36 reads 19.11/16.68 akld 0.04889/0.07396] p64[heavy 1.13/1.43 reads 14.66/14.05 akld 0.04272/0.05815] h64[heavy 2.16/1.68 reads 18.38/15.28 akld 0.05341/0.05977] pa(text 1 only)[heavy 1.15/1.90 akld 0.04524] | KA zero-miss EXACT, es EXACT | speeds: slow boot, no verdict | RAW GB/s seq4 2.78 r3q8 2.97 e512q8 2.59 e512q16 2.59 max 2.97 | age 2.8 d LOW(<3.5) | memav min 1750 | retry: c0 h64 | drain reclaim 31x 0 MiB read 43x 1175 MiB read3 31x 477 MiB | crash: none | amdgpu new 0 | 50 min
+   fan normal: 2 255

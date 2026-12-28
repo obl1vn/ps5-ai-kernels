@@ -1,0 +1,38 @@
+#version 460
+// H358 gen_wpc_v1.py (by obl1vn): cq_dn9 = cq4_v1/c5/cq_dn.comp with the down W row-block stride 112x576+576 ints (matches cases/wpc_v1/dn9); ONLY that edit
+// w4conv_v3 dn -> WDN quantize with precomputed row scales, N=4096 K=14336 (gen_w4plan_v3.py), agent gemm, by obl1vn, GPL-3.0 | H301 gen_n8k_v1.py (by obl1vn): store -> w3p [nb][h][576] at OFF[r][d] (same threads / arithmetic / SW) | H307 gen_cq4_v1.py (by obl1vn): c5 = c4 + 9 aligned dword loads per lane (same bytes)
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint Q[8257536]; float SR[4096]; };
+uint byte_at(uint b) { return (Q[b >> 2u] >> ((b & 3u) * 8u)) & 255u; }
+uint lb(uint wd[9], uint o) { return (wd[o >> 2u] >> ((o & 3u) * 8u)) & 255u; }   // H307 c5
+void deq(uint row, uint grp, inout float v[64]) {   // H307 c5: the lane's 36 bytes (2 Q4 blocks) as 9 aligned dwords, same bytes / arithmetic
+    const uint b0 = (row * 448u + grp * 2u) * 18u, w0 = b0 >> 2u; uint wd[9];
+    for (uint i = 0u; i < 9u; i++) wd[i] = Q[w0 + i];
+    for (uint hb = 0u; hb < 2u; hb++) {
+        const uint base = hb * 18u;
+        const float d = unpackHalf2x16(lb(wd, base) | (lb(wd, base + 1u) << 8u)).x;
+        for (uint j = 0u; j < 16u; j++) { const uint qb = lb(wd, base + 2u + j);
+            v[hb * 32u + j] = float(int(qb & 15u) - 8) * d; v[hb * 32u + 16u + j] = float(int(qb >> 4u) - 8) * d; }
+    }
+}
+layout(std140, binding = 1) uniform B1 { ivec4 OFF4[132]; };   // H301: OFF[r][d] table (16 x 33, parsed from the n4s kernels)
+layout(std430, binding = 2) buffer B2 { int W[16662528]; float SW[4096]; };   // H358 gen_wpc_v1 (by obl1vn): row-block pad 576 ints
+uint offw(uint r, uint d) { const uint i = r * 33u + d; return uint(OFF4[i >> 2u][i & 3u]); }   // H301: w3p offset of (row r, dword d) (by obl1vn)
+shared int L[1152];   // H307: the 2 w3p blocks [nb][2hp], [nb][2hp+1] of this WG
+void main() {
+    const uint wg = gl_WorkGroupID.x, lane = gl_LocalInvocationID.x, hp = wg % 56u, t4 = lane % 4u;   // H307 map: 16 rows x 256 K per WG
+    const uint grp = hp * 4u + t4, row = (wg / 56u) * 16u + lane / 4u, t = t4 >> 1u;
+    const uint dr = row, nb = dr / 16u, r = dr % 16u, sr = row;
+    for (uint i = lane; i < 1152u; i += 64u) L[i] = 0;   // H307: pads + unused slots = 0
+    barrier();
+    const float sw = SR[sr], isw = 1.0 / sw;
+    if (grp == 0u) SW[dr] = sw * 1.0015;
+    float v[64]; deq(sr, grp, v);
+    for (uint j = 0u; j < 16u; j++) {
+        const ivec4 q = ivec4(clamp(roundEven(vec4(v[4u * j], v[4u * j + 1u], v[4u * j + 2u], v[4u * j + 3u]) * isw), -127.0, 127.0)) & 255;
+        { const uint kd = grp * 16u + j; L[t * 576u + offw(r, kd & 31u)] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }   // H307: (kd >> 5) == 2hp + t
+    }
+    barrier();
+    const uint ob = nb * 65088u + 2u * hp * 576u;   // H358 gen_wpc_v1 (by obl1vn): padded row-block stride (was (nb * 112u + 2u * hp) * 576u)
+    for (uint i = lane; i < 1152u; i += 64u) W[ob + i] = L[i];   // H307: lane-contiguous stores
+}

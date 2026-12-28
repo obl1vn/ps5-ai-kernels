@@ -1,0 +1,15 @@
+#version 460
+// emb_v1 embedding gather M=4096 MP=4128 (gen_head_v1.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint E2[67108864]; };
+layout(std140, binding = 1) uniform B1 { uvec4 TOK4[1032]; };
+layout(std430, binding = 2) writeonly buffer B2 { float H[16908288]; };
+void main() {
+    const uint id = gl_GlobalInvocationID.x;
+    const uint m = id % 4128u, dp = id / 4128u;   // dims 2dp, 2dp+1
+    if (dp >= 2048u) return;
+    if (m >= 4096u) { H[2u * dp * 4128u + m] = 0.0; H[(2u * dp + 1u) * 4128u + m] = 0.0; return; }
+    const uint t = TOK4[m / 4u][m % 4u];
+    const vec2 e = unpackHalf2x16(E2[t * 2048u + dp]);
+    H[2u * dp * 4128u + m] = e.x; H[(2u * dp + 1u) * 4128u + m] = e.y;
+}

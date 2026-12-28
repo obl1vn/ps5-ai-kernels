@@ -1,0 +1,76 @@
+#version 450
+// H456 viola gdnpre (agent gemm, by obl1vn, GPL-3.0): Qwen4 GatedDeltaNet DECODE pre-step in ONE dispatch.
+//   Replaces CONCAT(conv state, x) + SSM_CONV_SILU + CPY(conv state store) + 2x RMS_NORM + 2x SCALE (q/k l2 norm)
+//   + SIGMOID(beta) + ADD(alpha, dt) + SOFTPLUS_MUL(ssm_a) per layer. Same formulas and the same reduction layout
+//   as the stock shaders (ssm_conv dot, rms_norm subgroupAdd + sumsh, scale fma, unary sigmoid/softplus) -> aim bit-exact.
+//   WG b < C/128: channels b*128..b*128+127 (conv + silu + in-place conv-state shift; l2 norm when b < nqk_blk).
+//   WG b == C/128: beta = sigmoid(ba[h]), g = softplus(ba[nv+h] + dt[h]) * a[h].
+//   dst = [C conv outputs (q|k normalized, v) | nv g | nv beta].
+#extension GL_EXT_control_flow_attributes : enable
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#include "utils.glsl"
+layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
+layout(binding = 0) readonly buffer XB { float xin[]; };
+layout(binding = 1) buffer CSB { float cst[]; };
+layout(binding = 2) readonly buffer WB { float wk[]; };
+layout(binding = 3) readonly buffer BAB { float bav[]; };
+layout(binding = 4) readonly buffer DTB { float dtv[]; };
+layout(binding = 5) readonly buffer AB { float aav[]; };
+layout(binding = 6) writeonly buffer DB { float dst[]; };
+layout(push_constant) uniform PC { uint C; uint nqk_blk; uint nv; uint x4; uint c4; uint w4; uint ba4; uint dt4; uint a4; uint d4; uint ncols; float eps_n; float l2s; float l2b; } p;
+shared float sumsh[128];
+float op_sigmoid(float x) {
+    return 1.0f / (1.0f + exp(-x));
+}
+float op_softplus(float x) {
+    return (x > 20.0f) ? x : log1p(exp(x));
+}
+void main() {
+    const uint b = gl_WorkGroupID.x;
+    const uint t = gl_LocalInvocationID.x;
+    if (b == p.C / 128u) {
+        if (t < p.nv) {
+            const float be = bav[p.ba4 + t];
+            const float al = bav[p.ba4 + p.nv + t] + dtv[p.dt4 + t];
+            dst[p.d4 + p.C + t] = op_softplus(al) * aav[p.a4 + t];
+            dst[p.d4 + p.C + p.nv + t] = op_sigmoid(be);
+        }
+        return;
+    }
+    const uint c = b * 128u + t;
+    const float s0 = cst[p.c4 + c * 3u];
+    const float s1 = cst[p.c4 + c * 3u + 1u];
+    const float s2 = cst[p.c4 + c * 3u + 2u];
+    const float xv = xin[p.x4 + c];
+    float sum = dot(vec4(s0, s1, s2, xv), vec4(wk[p.w4 + c * 4u], wk[p.w4 + c * 4u + 1u], wk[p.w4 + c * 4u + 2u], wk[p.w4 + c * 4u + 3u]));
+    sum = sum / (1.0f + exp(-sum));
+    cst[p.c4 + c * 3u] = s1;
+    cst[p.c4 + c * 3u + 1u] = s2;
+    cst[p.c4 + c * 3u + 2u] = xv;
+    if (b < p.nqk_blk) {
+        float s = 0.0f;
+        s += sum * sum;
+        s = subgroupAdd(s);
+        if (subgroupElect()) {
+            sumsh[gl_SubgroupID] = s;
+        }
+        barrier();
+        s = 0.0f;
+        if (gl_NumSubgroups <= 4) {
+            [[unroll]] for (uint i = 0; i < gl_NumSubgroups; ++i) {
+                s += sumsh[i];
+            }
+        } else {
+            for (uint i = gl_SubgroupInvocationID; i < gl_NumSubgroups; i += gl_SubgroupSize) {
+                s += sumsh[i];
+            }
+            s = subgroupAdd(s);
+        }
+        const float mean = s / float(p.ncols);
+        const float scale = inversesqrt(mean + p.eps_n);
+        const float v = scale * sum;
+        sum = v * p.l2s + p.l2b;
+    }
+    dst[p.d4 + c] = sum;
+}

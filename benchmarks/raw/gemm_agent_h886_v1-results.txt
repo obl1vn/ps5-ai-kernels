@@ -1,0 +1,48 @@
+##### h886_kit_v1 2026-12-26 11:33:18 | MemAv 13990 eff 13990 MiB disk 130039 MiB | vram 33 gtt 72 MiB | gov simple_ondemand | AMDRE this boot 0 | load 1.14 1.69 2.63
+   H814 es for reference (old GGUF): raw1-16 20.83 raw17-64 24.41 raw65+ 30.20 all 29.64 | reply1-16 31.79 reply17-64 29.61 reply65+ 33.15 prompt 23.48 | per-reply 1001.0:32.02/26.12/31.75 0.0:31.87/27.55/30.61 0.1:30.83/34.48/38.70 0.2:32.73/31.23/36.27 0.3:31.58/30.08/29.84
+   self-check OK: build-v196 + build-v172 markers | WARM OK rows 67 layers 28 prompt-first/layer min 75 mean 113 max 168 | gpufreq node yes temp_limit 90 fan mode 2
+   slots per layer q: mean 83.1
+   slot sums: m 2576 a 3052 b 3164 zb 2914
+   boot health: OK | governor writable no | drive 39 C | chrome-headless no
+   BSEL KA OK cases 3000 bad 0 no-room 0 reads joint 37083 row-by-row 46758
+   BCAP2 KA OK 240 cases, slot limit hit 181 times, gain limit 238 times, reads 8342 -> 3189 | row step: 0 late reads with the fix, 1507 without, 11831 picks replaced
+   BPSEL KA OK cases 3000 bad 0 no-room 0 reads joint 37083 row-by-row 46758
+   batch cut test OK (cut 1 2 3)
+   HFX KA OK sort 20000 bad 0 nan 1 ctl 1 read bad 0 avx2 1
+   host sampler: KAT OK share a 0.701 (0.70) inside 0.667 (0.667) seconds 1.000 (1.0)
+   SSD copy: random 2.10 (new blocks) 2.18 (old test blocks) GB/s | drive 39 -> 45 C | file age 11 h | seq4 2.06 r3q8 2.18 e512q8 2.15 e512q16 2.14 || seq4 2.05 r3q8 2.10 e512q8 2.08 e512q16 2.09
+   SSD step: fresh copy 2.10 GB/s (H885: 2.21, H884: 2.21, H883: 2.34, H882: 2.37, H881: 2.44, H880: 2.44, H879: 2.57, H878: 2.43, H877: 2.57, H876: 2.84, H875: 2.91, H874: 2.99, H873: 3.05, H872: 3.26, H871: 3.31, H870: 3.40, H869: 3.42, H868: 3.49, H867: 4.01, H866: 4.59, old file 2.05)
+   build-v233 exists - reuse
+   slot files OK: Fw.gguf Fx.gguf KS16.gguf | disk 117803 MiB
+   build-v233 OK (27 s incl. slot file) | OK src_v233 3 files f832bbd2
+   fan full: 1 255
+   pre-cool 90 s done, T start 39 C | MemAv 13891 eff 13892 | perf gov writable 0
+   lbp [ond]: tg64 66.616 t/s = 15.011 ms (mean of repeats 2-6; all 6: 54.5323 66.6318 66.5669 66.6215 66.6254 66.6321)
+   ks [ond]: steady 17.829 ms | b 0.003776 | gprows 5454 gpbad 0
+   k7 [ond]: steady 13.892 ms | b 0.004156 | gprows 5454 gpbad 0
+   zero-miss: stock 17.829 ms, merged jobs 13.892 ms (KA OK)
+   governor is writable now -> performance for all timed arms
+   KA: zero-miss batches EXACT, merged jobs KA OK
+   mat-mul against the CPU, tile mode:passed 0:68/68 31:68/68 | usable: 31
+   CPU check: passed ct1:9/9 cl1:9/9 qs:37/37 qf:529/529
+   o2a [128 3 0.25 1 0.25 1 0.40] akld 0.06281 top1 0.9179 | first token s: 25 tok 0.847, 29 tok 1.633, 26 tok 0.664, sum 3.144 | full batches na | reads own+pre 18.3+33.6 MB/tok (used 91% join 0.00 ms/tok) wait 19.14 ms/tok no-slot 0/0 | reply 29.968 ms/tok | memav 2208
+   n2a [128 3 0.25 1 0.25 1 0.40] akld 0.06306 top1 0.9217 | first token s: 25 tok 0.815, 29 tok 1.477, 26 tok 0.614, sum 2.906 | full batches na | reads own+pre 17.3+30.4 MB/tok (used 91% join 0.00 ms/tok) wait 16.83 ms/tok no-slot 0/0 | reply 27.732 ms/tok | memav 2049
+   q2a [128 3 0.25 1 0.25 1 0.40] akld 0.06330 top1 0.9200 | first token s: 25 tok 0.799, 29 tok 1.467, 26 tok 0.611, sum 2.877 | full batches na | reads own+pre 17.1+30.4 MB/tok (used 91% join 0.00 ms/tok) wait 16.55 ms/tok no-slot 0/0 | reply 27.230 ms/tok | memav 2021
+   q2b [128 3 0.25 1 0.25 1 0.40] akld 0.06330 top1 0.9200 | first token s: 25 tok 0.808, 29 tok 1.486, 26 tok 0.622, sum 2.916 | full batches na | reads own+pre 17.1+30.4 MB/tok (used 91% join 0.00 ms/tok) wait 17.01 ms/tok no-slot 0/0 | reply 27.271 ms/tok | memav 2046
+   n2b [128 3 0.25 1 0.25 1 0.40] akld 0.06306 top1 0.9217 | first token s: 25 tok 0.789, 29 tok 1.484, 26 tok 0.624, sum 2.897 | full batches na | reads own+pre 17.3+30.4 MB/tok (used 91% join 0.00 ms/tok) wait 16.91 ms/tok no-slot 0/0 | reply 27.816 ms/tok | memav 2050
+   o2b [128 3 0.25 1 0.25 1 0.40] akld 0.06281 top1 0.9179 | first token s: 25 tok 0.834, 29 tok 1.616, 26 tok 0.653, sum 3.103 | full batches na | reads own+pre 18.3+33.6 MB/tok (used 91% join 0.00 ms/tok) wait 19.31 ms/tok no-slot 0/0 | reply 30.302 ms/tok | memav 2219
+   o1a [128 3 0.25 1 0.25 1 0.40] akld 0.05637 top1 0.9318 | first token s: 28 tok 0.899, 38 tok 0.985, 28 tok 1.097, sum 2.981 | full batches na | reads own+pre 21.5+32.1 MB/tok (used 91% join 0.00 ms/tok) wait 21.84 ms/tok no-slot 2/0 | reply 33.508 ms/tok | memav 2236
+   n1a [128 3 0.25 1 0.25 1 0.40] akld 0.04812 top1 0.9331 | first token s: 28 tok 0.804, 38 tok 0.915, 28 tok 1.011, sum 2.730 | full batches na | reads own+pre 20.1+29.1 MB/tok (used 89% join 0.00 ms/tok) wait 18.52 ms/tok no-slot 1/0 | reply 30.848 ms/tok | memav 1911
+   q1a [128 3 0.25 1 0.25 1 0.40] akld 0.04840 top1 0.9383 | first token s: 28 tok 0.797, 38 tok 0.897, 28 tok 0.975, sum 2.669 | full batches na | reads own+pre 19.8+28.8 MB/tok (used 90% join 0.00 ms/tok) wait 18.14 ms/tok no-slot 1/0 | reply 30.242 ms/tok | memav 1978
+   fixed text at 128K: today: text 2 akld 0.06281 0.06281 (limit 0.07049) 30.135 ms (runs 29.968 30.302, 35.6 MB/tok hit 0.7265), text 1 akld 0.05637 (limit 0.055) 33.508 ms (44.8 MB/tok hit 0.6841), memav 2208 | budget .45 (OK): text 2 akld 0.06306 0.06306 (limit 0.07049) 27.774 ms (runs 27.732 27.816, 32.3 MB/tok hit 0.7385), text 1 akld 0.04812 (limit 0.055) 30.848 ms (41.3 MB/tok hit 0.6969), memav 1911 | budget .48 (OK): text 2 akld 0.06330 0.06330 (limit 0.07049) 27.251 ms (runs 27.230 27.271, 31.7 MB/tok hit 0.7383), text 1 akld 0.04840 (limit 0.055) 30.242 ms (40.7 MB/tok hit 0.6943), memav 1978 | picked for the server: budget .48
+   p1 cut 2 [128 3 0.25 1 0.25 1 0.40] | mix 4.383 n50 0.982 n200 1.746 n500 3.601 c50 0.884 c200 1.786 c500 3.703 single 20 of 20 conv 5 of 5 docs 5 of 5 late 27.2 | wrong: none | memav 2152
+   d1 cut 2 [128 3 0.25 1 0.25 1 0.40] | mix 4.218 n50 0.921 n200 1.746 n500 3.668 c50 0.828 c200 1.807 c500 3.760 single 20 of 20 conv 5 of 5 docs 5 of 5 late 23.8 | wrong: none | memav 1861
+   d2 cut 2 [128 3 0.25 1 0.25 1 0.40] | mix 4.228 n50 0.920 n200 1.744 n500 3.650 c50 0.830 c200 1.771 c500 3.764 single 20 of 20 conv 5 of 5 docs 5 of 5 late 23.8 | wrong: none | memav 1845
+   p2 cut 2 [128 3 0.25 1 0.25 1 0.40] | mix 4.400 n50 1.005 n200 1.745 n500 3.615 c50 0.884 c200 1.797 c500 3.715 single 20 of 20 conv 5 of 5 docs 5 of 5 late 26.7 | wrong: none | memav 2125
+   fan normal: 2 255
+   T start/peak 39/69.1 C | clk min/median/max 500/2350/2350 MHz | fan 255
+   SSD end: random 2.04 (new blocks) 2.11 (old test blocks) GB/s | drive 44 -> 44 C | file age 11 h | seq4 1.99 r3q8 2.11 e512q8 1.99 e512q16 1.98 || seq4 1.94 r3q8 2.04 e512q8 1.95 e512q16 1.96
+   128K server: reply 30.705 -> 27.450 ms per token (each run 30.60 30.81 -> 27.75 27.15), first token 50 tok 0.993 -> 0.921 s, 200 tok 1.746 -> 1.745 s, 500 tok 3.608 -> 3.659 s (each run 3.601 3.615 -> 3.668 3.650), other sizes together 4.392 -> 4.223 s | first token new / today, each question against itself: 50 tok 0.939 (of 12), 200 tok 0.995 (of 10), 500 tok 1.014 (of 4), all 0.977 | stalls 0 -> 0
+   right answers (p = today, d = new): p1 30/30 ; d1 30/30 ; d2 30/30 ; p2 30/30
+HEADLINE H886 60 CUs, performance governor | 128K: Q8_0 attention cache, 224 more expert slots, second test: GO | attention cache q8_0, H884 attention jobs, 2938 slots instead of 2714, miss budget 0.48 | llama-server at 128K, v4 -> new: reply 30.705 -> 27.450 ms per token (each run 30.60 30.81 -> 27.75 27.15), first token 50 tok 0.993 -> 0.921 s, 200 tok 1.746 -> 1.745 s, 500 tok 3.608 -> 3.659 s (each run 3.601 3.615 -> 3.668 3.650), other sizes together 4.392 -> 4.223 s | first token new / today, each question against itself: 50 tok 0.939 (of 12), 200 tok 0.995 (of 10), 500 tok 1.014 (of 4), all 0.977 | stalls 0 -> 0 | right answers (p = today, d = new): p1 30/30 ; d1 30/30 ; d2 30/30 ; p2 30/30 | fixed text at 128K: today: text 2 akld 0.06281 0.06281 (limit 0.07049) 30.135 ms (runs 29.968 30.302, 35.6 MB/tok hit 0.7265), text 1 akld 0.05637 (limit 0.055) 33.508 ms (44.8 MB/tok hit 0.6841), memav 2208 | budget .45 (OK): text 2 akld 0.06306 0.06306 (limit 0.07049) 27.774 ms (runs 27.732 27.816, 32.3 MB/tok hit 0.7385), text 1 akld 0.04812 (limit 0.055) 30.848 ms (41.3 MB/tok hit 0.6969), memav 1911 | budget .48 (OK): text 2 akld 0.06330 0.06330 (limit 0.07049) 27.251 ms (runs 27.230 27.271, 31.7 MB/tok hit 0.7383), text 1 akld 0.04840 (limit 0.055) 30.242 ms (40.7 MB/tok hit 0.6943), memav 1978 | picked for the server: budget .48 | CPU check: passed ct1:9/9 cl1:9/9 qs:37/37 qf:529/529 | new files: CAND_SERVER_M5_v5.env.sh | SSD fresh copy 2.10 GB/s (H885: 2.21, H884: 2.21, H883: 2.34, H882: 2.37, H881: 2.44, H880: 2.44, H879: 2.57, H878: 2.43, H877: 2.57, H876: 2.84, H875: 2.91, H874: 2.99, H873: 3.05, H872: 3.26, H871: 3.31, H870: 3.40, H869: 3.42, H868: 3.49, H867: 4.01, H866: 4.59, old file 2.05), at the end 2.04 COPY-UNDER-3.0 | lbp 66.616 | memav min 1845 | retry: none crash: none | amdgpu new 0 | 30 min
+   fan normal: 2 49

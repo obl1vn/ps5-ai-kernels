@@ -1,0 +1,42 @@
+#version 460
+// xroute.comp (H747, agent gemm, by obl1vn, GPL-3.0): MUL_MAT_ID router of the viola xmid path (STEP 7b). One WG per expert e scans ids
+//   [n_used, n_tok] in token-major order with a stable shared-memory compaction (deterministic row order, no atomics) and writes
+//   MAP[e] = token count, MAP[EP + e*cap + i] = src1 row (vec4 offset), MAP[EP + E*cap + e*cap + i] = dst row (vec4 offset).
+//   Design: sorted-token layout as in CK fused_moe / counting-sort grouped GEMM (arXiv 2611.00486), one dispatch per expert-chunk.
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) restrict readonly buffer A { int ID[]; };
+layout(std430, binding = 1) restrict writeonly buffer B { int MAP[]; };
+layout(push_constant) uniform PC { int nused; int ntok; int idoff; int ids1; int ne11; int nb11; int nb12; int s1off; int nb1; int nb2; int doff; int cap; int EP; int E; int p14; int p15; } pc;
+shared int PS[256];
+shared int BASE;
+void main() {
+    const int t = int(gl_LocalInvocationID.x), e = int(gl_WorkGroupID.x);
+    const int total = pc.nused * pc.ntok;
+    if (t == 0) BASE = 0;
+    barrier();
+    for (int i0 = 0; i0 < total; i0 += 256) {
+        const int i = i0 + t;
+        int flag = 0, tk = 0, s = 0;
+        if (i < total) { tk = i / pc.nused; s = i - tk * pc.nused; flag = ID[pc.idoff + tk * pc.ids1 + s] == e ? 1 : 0; }
+        PS[t] = flag;
+        barrier();
+        for (int off = 1; off < 256; off <<= 1) {
+            const int v = t >= off ? PS[t - off] : 0;
+            barrier();
+            PS[t] += v;
+            barrier();
+        }
+        const int b = BASE;
+        if (flag == 1) {
+            const int pos = b + PS[t] - 1;
+            if (pos < pc.cap) {
+                MAP[pc.EP + e * pc.cap + pos] = pc.s1off + tk * pc.nb12 + (s % pc.ne11) * pc.nb11;
+                MAP[pc.EP + pc.E * pc.cap + e * pc.cap + pos] = pc.doff + tk * pc.nb2 + s * pc.nb1;
+            }
+        }
+        barrier();
+        if (t == 0) BASE = b + PS[255];
+        barrier();
+    }
+    if (t == 0) MAP[e] = min(BASE, pc.cap);
+}

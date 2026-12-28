@@ -1,0 +1,33 @@
+#version 460
+// kmean_v2 per-(kvh, channel) mean of RoPE-d keys, M=4096 MP=4128 (gen_chain_v6.py + fp16qkv_v1.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint Y2[12681216]; };
+vec2 yp(uint pr, uint m) { return unpackHalf2x16(Y2[pr * 4128u + m]); }
+float yv(uint f, uint m) { const vec2 h = yp(f >> 1u, m); return (f & 1u) == 0u ? h.x : h.y; }
+layout(std430, binding = 2) buffer B2 { vec4 TAB4[132096]; float KM[1024]; };
+layout(std140, binding = 1) uniform B1 { vec4 DUMMY; };
+shared vec2 RS[64];
+void main() {
+    const uint kvh = gl_WorkGroupID.x / 64u, i = gl_WorkGroupID.x % 64u, t = gl_LocalInvocationIndex;
+    vec2 acc = vec2(0.0);
+    for (uint k = t; k < 4096u; k += 64u) {
+        const vec4 tt = TAB4[(i * 4128u + k) / 2u]; const vec2 cs = (k % 2u) == 0u ? tt.xy : tt.zw;
+        const vec2 xx = yp(2048u + kvh * 64u + i, k); const float x0 = xx.x, x1 = xx.y;
+        acc += vec2(x0 * cs.x - x1 * cs.y, x0 * cs.y + x1 * cs.x);
+    }
+    RS[t] = acc;
+    barrier();
+    if (t < 32u) RS[t] += RS[t + 32u];
+    barrier();
+    if (t < 16u) RS[t] += RS[t + 16u];
+    barrier();
+    if (t < 8u) RS[t] += RS[t + 8u];
+    barrier();
+    if (t < 4u) RS[t] += RS[t + 4u];
+    barrier();
+    if (t < 2u) RS[t] += RS[t + 2u];
+    barrier();
+    if (t < 1u) RS[t] += RS[t + 1u];
+    barrier();
+    if (t == 0u) { KM[kvh * 128u + 2u * i] = RS[0].x * 0.000244140625; KM[kvh * 128u + 2u * i + 1u] = RS[0].y * 0.000244140625; }
+}

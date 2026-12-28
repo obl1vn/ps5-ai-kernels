@@ -1,0 +1,32 @@
+#version 460
+// fnorm_v1 final RMSNorm of token 4095, MP=4128 (gen_head_v1.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) readonly buffer B0 { float H[16908288]; };
+layout(std140, binding = 1) uniform B1 { vec4 G4[1024]; };
+layout(std430, binding = 2) writeonly buffer B2 { float X[4096]; };
+shared float S[256];
+void main() {
+    const uint t = gl_LocalInvocationIndex;
+    float ss = 0.0;
+    for (uint d = t; d < 4096u; d += 256u) { const float h = H[d * 4128u + 4095u]; ss += h * h; }
+    S[t] = ss;
+    barrier();
+    if (t < 128u) S[t] += S[t + 128u];
+    barrier();
+    if (t < 64u) S[t] += S[t + 64u];
+    barrier();
+    if (t < 32u) S[t] += S[t + 32u];
+    barrier();
+    if (t < 16u) S[t] += S[t + 16u];
+    barrier();
+    if (t < 8u) S[t] += S[t + 8u];
+    barrier();
+    if (t < 4u) S[t] += S[t + 4u];
+    barrier();
+    if (t < 2u) S[t] += S[t + 2u];
+    barrier();
+    if (t < 1u) S[t] += S[t + 1u];
+    barrier();
+    const float r = inversesqrt(S[0] * 0.000244140625 + 1e-05);
+    for (uint d = t; d < 4096u; d += 256u) X[d] = H[d * 4128u + 4095u] * r * G4[d / 4u][d % 4u];
+}

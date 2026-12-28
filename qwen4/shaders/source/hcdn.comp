@@ -1,0 +1,77 @@
+#version 450
+// hcdn.comp - H423 viola hcdn (agent gemm, by obl1vn, GPL-3.0): Qwen4 hc mix decode (1 token) in ONE dispatch:
+//   xn = (rsqrt(mean_s(x^2) + eps) * x) * g  per stream s (4 x 2048 f32), written to XN (32-float block b by WG b % nwg)
+//   d[r] = sum_k W[r,k] * xn[k]   (q8_0 rows of K 8192 = 256 blocks x 17 u16); rpw rows per WG, 256 lanes, 1 block per lane
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_EXT_control_flow_attributes : require
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+layout(push_constant) uniform PC {
+    uint nrows; uint w16; uint x4; uint g4;
+    uint xn4; uint d4; uint rpw; uint nwg;
+    float eps; uint pad;
+} pc;
+layout(binding = 0, std430) readonly buffer A { uint16_t a16[]; };
+layout(binding = 1, std430) readonly buffer X { float xv[]; };
+layout(binding = 2, std430) readonly buffer G { float gv[]; };
+layout(binding = 3, std430) writeonly buffer XN { float xnv[]; };
+layout(binding = 4, std430) writeonly buffer D { float dv[]; };
+shared float sss[16];
+shared float sred[160];
+void main() {
+    const uint t = gl_LocalInvocationID.x;
+    const uint e0 = t * 32u;
+    float xr[32];
+    float ss = 0.0;
+    [[unroll]] for (uint j = 0; j < 32u; j++) {
+        const float v = xv[pc.x4 + e0 + j];
+        xr[j] = v;
+        ss += v * v;
+    }
+    ss = subgroupAdd(ss);
+    if (subgroupElect()) {
+        sss[gl_SubgroupID] = ss;
+    }
+    barrier();
+    const uint s = t >> 6;
+    float tot = 0.0;
+    for (uint q = 0; q < gl_NumSubgroups; q++) {
+        if (((q * gl_SubgroupSize) >> 6) == s) {
+            tot += sss[q];
+        }
+    }
+    const float scale = inversesqrt(tot / 2048.0 + pc.eps);
+    [[unroll]] for (uint j = 0; j < 32u; j++) {
+        xr[j] = (scale * xr[j]) * gv[pc.g4 + e0 + j];
+    }
+    if (t % pc.nwg == gl_WorkGroupID.x) {
+        [[unroll]] for (uint j = 0; j < 32u; j++) {
+            xnv[pc.xn4 + e0 + j] = xr[j];
+        }
+    }
+    for (uint r = 0; r < pc.rpw; r++) {
+        const uint row = gl_WorkGroupID.x * pc.rpw + r;
+        const uint base = pc.w16 + (row * 256u + t) * 17u;
+        const float dd = float(uint16BitsToFloat16(a16[base]));
+        float sum = 0.0;
+        [[unroll]] for (uint k = 0; k < 16u; k++) {
+            const int q = int(int16_t(a16[base + 1u + k]));
+            sum += float((q << 24) >> 24) * xr[2u * k] + float(q >> 8) * xr[2u * k + 1u];
+        }
+        const float acc = subgroupAdd(dd * sum);
+        if (subgroupElect()) {
+            sred[gl_SubgroupID * 10u + r] = acc;
+        }
+    }
+    barrier();
+    if (t < pc.rpw) {
+        float a = 0.0;
+        for (uint q = 0; q < gl_NumSubgroups; q++) {
+            a += sred[q * 10u + t];
+        }
+        dv[pc.d4 + gl_WorkGroupID.x * pc.rpw + t] = a;
+    }
+}

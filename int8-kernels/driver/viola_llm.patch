@@ -1,0 +1,1494 @@
+# viola_12mac_v35.patch (by obl1vn, GPL-3.0; pass parts keep Borchev's MIT notice) = viola_12mac_v34.patch + work_v35/delta_v35.diff (opt-in RADV_VIOLA_ML_LOHI=1: 12-MAC lo/hi ops interleaved per pair)
+# viola_12mac_v34.patch (by obl1vn, GPL-3.0; pass parts keep Borchev's MIT notice) = viola_12mac_v33.patch + work_v34/delta_v34.diff (opt-in ACO_VIOLA_VMEM_NOUP=1: skip schedule_VMEM upwards phase)
+# viola_12mac_v32.patch (by obl1vn, GPL-3.0; pass parts keep Borchev's MIT notice) = viola_12mac_v31.patch + work_v32/delta_v32.diff (opt-in RADV_VIOLA_ML_FLUSH_PK=1|2: 12-MAC pair flush as two v_pk_fma_f16)
+# viola_12mac_v30.patch (by obl1vn, GPL-3.0; pass parts keep Borchev's MIT notice) = viola_12mac_v27.patch + delta_v30 (MAX_TERMS_CAP 264, requant clamp above 128 terms)
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c	2026-11-21 15:12:43.875475307 +0530
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c	2026-11-21 15:47:12.639692300 +0530
+@@ -50,7 +50,7 @@
+ #define MAX_TWIN_CHAINS 128
+ 
+ struct dot_stats {
+-   unsigned chains, ops, lowered, quant;
++   unsigned chains, ops, lowered, quant, ops12, twins, flush;
+ };
+ 
+ struct dot_term {
+@@ -325,6 +325,105 @@
+    return true;
+ }
+ 
++/* obl1vn (2026-11-19): 12-MAC pairs for uniform weights. Op 0x23 without the literal still adds
++ * S0 * s[n+2] into the second accumulator (Borchev's VIOLA_INSTRUCTIONS.md: "the literal weight is 0,
++ * so D1 only gets the S0 product"), so one op can do 3 of its 4 dot4 products. Two chains a and b
++ * with the same inputs x0, x1, x2, ... take two ops per three inputs:
++ *    low halves  (0x23): a += x0 * wa0 + x1 * wa1,  b += x0 * wb0    weights [wa0 wa1 wb0] in a row
++ *    high halves (0x24): b += x2 * wb2 + x1 * wb1,  a += x2 * wa2    weights [wb2 wb1 wa2] in a row
++ * In the register pair (R0, R1) a uses R0.lo and R1.hi, b uses R1.lo and R0.hi: the high halves are
++ * swapped before and after, so that each chain's two partial sums end up in its own register.
++ * The weights must be laid out in that order in one vector load (the shader controls the layout);
++ * otherwise the chains are paired as before.
++ */
++static bool
++triple_at(nir_scalar w0, nir_scalar w1, nir_scalar w2)
++{
++   w0 = nir_scalar_chase_movs(w0);
++   w1 = nir_scalar_chase_movs(w1);
++   w2 = nir_scalar_chase_movs(w2);
++   return tuple_weight(w0) && w1.def == w0.def && w2.def == w0.def && w1.comp == w0.comp + 1 &&
++          w2.comp == w0.comp + 2 && w0.comp + 2 < w0.def->num_components;
++}
++
++/* v8/v9 (obl1vn): debug print of a failed triple (RADV_VIOLA_ML_TWIN_DEBUG), at most 8 lines per process. */
++static void
++print_triple(const char *what, unsigned s, nir_scalar w0, nir_scalar w1, nir_scalar w2)
++{
++   static unsigned printed;
++   if (printed >= 8 || !debug_get_bool_option("RADV_VIOLA_ML_TWIN_DEBUG", false))
++      return;
++   printed++;
++   w0 = nir_scalar_chase_movs(w0);
++   w1 = nir_scalar_chase_movs(w1);
++   w2 = nir_scalar_chase_movs(w2);
++   fprintf(stderr, "radv viola 12mac: %s triple at term %u failed: defs %u/%u/%u comps %u/%u/%u ncomp %u/%u/%u load %d/%d/%d\n",
++           what, s, w0.def->index, w1.def->index, w2.def->index, w0.comp, w1.comp, w2.comp,
++           w0.def->num_components, w1.def->num_components, w2.def->num_components,
++           is_buffer_load(w0.def), is_buffer_load(w1.def), is_buffer_load(w2.def));
++}
++
++static bool
++triple_pair(const struct dot_chain *a, const struct dot_chain *b)
++{
++   if (a->num_terms != b->num_terms || a->num_terms % 3)
++      return false;
++   for (unsigned s = 0; s < a->num_terms; s += 3) {
++      if (!triple_at(a->terms[s].w, a->terms[s + 1].w, b->terms[s].w)) {
++         /* v9: print every failure (first 8), plus the x of the first terms */
++         print_triple("low", s, a->terms[s].w, a->terms[s + 1].w, b->terms[s].w);
++         print_triple("  x", s, a->terms[0].x, a->terms[1].x, a->terms[2].x);
++         return false;
++      }
++      if (!triple_at(b->terms[s + 2].w, b->terms[s + 1].w, a->terms[s + 2].w)) {
++         print_triple("high", s, b->terms[s + 2].w, b->terms[s + 1].w, a->terms[s + 2].w);
++         return false;
++      }
++   }
++   return true;
++}
++
++/* Whether two chains read the same uniform (non-constant) weights, term by term. */
++static bool
++same_uniform_weights(const struct dot_chain *a, const struct dot_chain *b)
++{
++   if (a->num_terms != b->num_terms)
++      return false;
++   for (unsigned i = 0; i < a->num_terms; i++) {
++      nir_scalar wa = nir_scalar_chase_movs(a->terms[i].w), wb = nir_scalar_chase_movs(b->terms[i].w);
++      if (nir_scalar_is_const(wa) || wa.def != wb.def || wa.comp != wb.comp)
++         return false;
++   }
++   return true;
++}
++
++/* Pairs the chains of a group into 12-MAC pairs, greedily. Returns the number of pairs. */
++static unsigned
++pair_triples(struct dot_chain **chains, unsigned count, bool *paired, unsigned *ta, unsigned *tb)
++{
++   unsigned n = 0;
++   for (unsigned i = 0; i < count; i++) {
++      for (unsigned j = 0; j < count && !paired[i]; j++) {
++         if (j != i && !paired[j] && triple_pair(chains[i], chains[j])) {
++            ta[n] = i;
++            tb[n++] = j;
++            paired[i] = paired[j] = true;
++         }
++      }
++   }
++   return n;
++}
++
++/* Swaps the high halves of the two channels of a pair. */
++static nir_def *
++swap_hi(nir_builder *b, nir_def *pair)
++{
++   nir_def *x = nir_channel(b, pair, 0), *y = nir_channel(b, pair, 1);
++   nir_def *lo_mask = nir_imm_int(b, 0xffff), *hi_mask = nir_imm_int(b, (int)0xffff0000u);
++   return nir_vec2(b, nir_ior(b, nir_iand(b, x, lo_mask), nir_iand(b, y, hi_mask)),
++                   nir_ior(b, nir_iand(b, y, lo_mask), nir_iand(b, x, hi_mask)));
++}
++
+ static uint32_t
+ const_w(const struct dot_chain *chain, unsigned i)
+ {
+@@ -343,6 +442,54 @@
+    return true;
+ }
+ 
++/* The pairing of emit_group for uniform weights (obl1vn: shared with all_paired): 12-MAC pairs first, then
++ * Borchev's pairs (weights two components apart). Chains left over are singles. */
++static void
++pair_group(struct dot_chain **chains, unsigned count, bool *paired, unsigned *ta, unsigned *tb,
++           unsigned *num_triples, unsigned *lo, unsigned *hi, unsigned *num_pairs)
++{
++   *num_triples = 0;
++   *num_pairs = 0;
++   if (debug_get_bool_option("RADV_VIOLA_ML_12MAC", true))
++      *num_triples = pair_triples(chains, count, paired, ta, tb);
++   unsigned *order = malloc(count * sizeof(*order));
++   for (unsigned i = 0; i < count; i++)
++      order[i] = i;
++   for (unsigned i = 1; i < count; i++) {
++      for (unsigned k = i; k > 0 && cmp_scalar(nir_scalar_chase_movs(chains[order[k]]->terms[0].w),
++                                               nir_scalar_chase_movs(chains[order[k - 1]]->terms[0].w)) < 0;
++           k--) {
++         unsigned t = order[k];
++         order[k] = order[k - 1];
++         order[k - 1] = t;
++      }
++   }
++   for (unsigned oi = 0; oi < count; oi++) {
++      const unsigned i = order[oi];
++      for (unsigned oj = 0; oj < count && !paired[i]; oj++) {
++         const unsigned j = order[oj];
++         if (j != i && !paired[j] && tuple_pair(chains[i], chains[j])) {
++            lo[*num_pairs] = i;
++            hi[(*num_pairs)++] = j;
++            paired[i] = paired[j] = true;
++         }
++      }
++   }
++   free(order);
++}
++
++/* Whether every chain of a group ends up paired (needed for uniform-weight twins). */
++static bool
++all_paired(struct dot_chain **chains, unsigned count)
++{
++   if (count > MAX_TWIN_CHAINS)
++      return false;
++   bool paired[MAX_TWIN_CHAINS] = {false};
++   unsigned ta[MAX_TWIN_CHAINS], tb[MAX_TWIN_CHAINS], lo[MAX_TWIN_CHAINS], hi[MAX_TWIN_CHAINS], nt, np;
++   pair_group(chains, count, paired, ta, tb, &nt, lo, hi, &np);
++   return 2 * (nt + np) == count;
++}
++
+ /* Rewrite a group of chains with the same inputs. With constant weights, the group can have twins:
+  * num_twins - 1 more groups of count chains each, after it in chains, whose chain k has the same
+  * weights as chain k of the group.
+@@ -366,40 +513,24 @@
+     * that it gets the partner two components up.
+     */
+    bool *paired = calloc(total, sizeof(*paired));
+-   unsigned *lo = NULL, *hi = NULL, *single = NULL;
+-   unsigned num_pairs = 0, num_single = 0;
++   unsigned *lo = NULL, *hi = NULL, *single = NULL, *ta = NULL, *tb = NULL;
++   unsigned num_pairs = 0, num_single = 0, num_triples = 0;
+    if (!all_const) {
+       lo = malloc(count * sizeof(*lo));
+       hi = malloc(count * sizeof(*hi));
+       single = malloc(count * sizeof(*single));
+-      unsigned *order = malloc(count * sizeof(*order));
+-      for (unsigned i = 0; i < count; i++)
+-         order[i] = i;
+-      for (unsigned i = 1; i < count; i++) {
+-         for (unsigned k = i; k > 0 && cmp_scalar(nir_scalar_chase_movs(chains[order[k]]->terms[0].w),
+-                                                  nir_scalar_chase_movs(chains[order[k - 1]]->terms[0].w)) < 0;
+-              k--) {
+-            unsigned t = order[k];
+-            order[k] = order[k - 1];
+-            order[k - 1] = t;
+-         }
+-      }
+-      for (unsigned oi = 0; oi < count; oi++) {
+-         const unsigned i = order[oi];
+-         for (unsigned oj = 0; oj < count && !paired[i]; oj++) {
+-            const unsigned j = order[oj];
+-            if (j != i && !paired[j] && tuple_pair(chains[i], chains[j])) {
+-               lo[num_pairs] = i;
+-               hi[num_pairs++] = j;
+-               paired[i] = paired[j] = true;
+-            }
+-         }
+-      }
++      ta = malloc(count * sizeof(*ta));
++      tb = malloc(count * sizeof(*tb));
++      pair_group(chains, count, paired, ta, tb, &num_triples, lo, hi, &num_pairs);
+       for (unsigned i = 0; i < count; i++) {
+          if (!paired[i])
+             single[num_single++] = i;
+       }
+-      free(order);
++      /* Uniform-weight twins (obl1vn): only formed when every chain of the group is paired. */
++      for (unsigned t = 1; t < num_twins; t++) {
++         for (unsigned i = 0; i < count; i++)
++            paired[t * count + i] = paired[i];
++      }
+    }
+ 
+    for (unsigned i = 0; i < total; i++)
+@@ -451,27 +582,83 @@
+          acc[i] = nir_channel(b, pair[(i / count) * num_const_pairs + (i % count) / 2], (i % count) % 2);
+       free(pair);
+    } else {
++      if (num_triples) {
++         /* pair[t * num_triples + p]: pair p of twin t (twins have the same weights, other inputs);
++          * the ops of all twins with the same weights are emitted together so they share the load. */
++         nir_def **pair = malloc(num_twins * num_triples * sizeof(*pair));
++         for (unsigned t = 0; t < num_twins; t++) {
++            for (unsigned p = 0; p < num_triples; p++)
++               pair[t * num_triples + p] = swap_hi(b, nir_vec2(b, acc[t * count + ta[p]], acc[t * count + tb[p]]));
++         }
++
++         for (unsigned s = 0; s < num_terms; s += 3) {
++            nir_def *x0[MAX_TWINS], *x1[MAX_TWINS], *x2[MAX_TWINS];
++            for (unsigned t = 0; t < num_twins; t++) {
++               x0[t] = nir_mov_scalar(b, chains[t * count]->terms[s].x);
++               x1[t] = nir_mov_scalar(b, chains[t * count]->terms[s + 1].x);
++               x2[t] = nir_mov_scalar(b, chains[t * count]->terms[s + 2].x);
++            }
++            for (unsigned p = 0; p < num_triples; p++) {
++               nir_scalar w = reload(ctx, chains[ta[p]]->terms[s].w);
++               for (unsigned t = 0; t < num_twins; t++) {
++                  nir_def **q = &pair[t * num_triples + p];
++                  *q = nir_dot4x2t_i8_viola_amd(b, *q, x0[t], x1[t], w.def, .base = w.comp);
++                  ctx->stats.ops++;
++                  ctx->stats.ops12++;
++               }
++            }
++            for (unsigned p = 0; p < num_triples; p++) {
++               nir_scalar w = reload(ctx, chains[tb[p]]->terms[s + 2].w);
++               for (unsigned t = 0; t < num_twins; t++) {
++                  nir_def **q = &pair[t * num_triples + p];
++                  *q = nir_dot4x2t_hi_i8_viola_amd(b, *q, x2[t], x1[t], w.def, .base = w.comp);
++                  ctx->stats.ops++;
++                  ctx->stats.ops12++;
++               }
++            }
++         }
++
++         for (unsigned t = 0; t < num_twins; t++) {
++            for (unsigned p = 0; p < num_triples; p++) {
++               nir_def *back = swap_hi(b, pair[t * num_triples + p]);
++               acc[t * count + ta[p]] = nir_channel(b, back, 0);
++               acc[t * count + tb[p]] = nir_channel(b, back, 1);
++            }
++         }
++         free(pair);
++      }
++
+       if (num_pairs) {
+          nir_def *zero = nir_imm_int(b, 0);
+-         nir_def **pair = malloc(num_pairs * sizeof(*pair));
+-         for (unsigned p = 0; p < num_pairs; p++)
+-            pair[p] = nir_vec2(b, acc[lo[p]], acc[hi[p]]);
++         /* pair[t * num_pairs + p]: twins (same weights, other inputs) share each loaded weight (obl1vn). */
++         nir_def **pair = malloc(num_twins * num_pairs * sizeof(*pair));
++         for (unsigned t = 0; t < num_twins; t++) {
++            for (unsigned p = 0; p < num_pairs; p++)
++               pair[t * num_pairs + p] = nir_vec2(b, acc[t * count + lo[p]], acc[t * count + hi[p]]);
++         }
+ 
+          for (unsigned s = 0; s < num_terms; s++) {
+-            nir_def *x = nir_mov_scalar(b, chains[0]->terms[s].x);
++            nir_def *x[MAX_TWINS];
++            for (unsigned t = 0; t < num_twins; t++)
++               x[t] = nir_mov_scalar(b, chains[t * count]->terms[s].x);
+             for (unsigned p = 0; p < num_pairs; p++) {
+                nir_scalar w = reload(ctx, chains[lo[p]]->terms[s].w);
+-               if (s % 2)
+-                  pair[p] = nir_dot4x2t_hi_i8_viola_amd(b, pair[p], x, zero, w.def, .base = w.comp);
+-               else
+-                  pair[p] = nir_dot4x2t_i8_viola_amd(b, pair[p], x, zero, w.def, .base = w.comp);
+-               ctx->stats.ops++;
++               for (unsigned t = 0; t < num_twins; t++) {
++                  nir_def **q = &pair[t * num_pairs + p];
++                  if (s % 2)
++                     *q = nir_dot4x2t_hi_i8_viola_amd(b, *q, x[t], zero, w.def, .base = w.comp);
++                  else
++                     *q = nir_dot4x2t_i8_viola_amd(b, *q, x[t], zero, w.def, .base = w.comp);
++                  ctx->stats.ops++;
++               }
+             }
+          }
+ 
+-         for (unsigned p = 0; p < num_pairs; p++) {
+-            acc[lo[p]] = nir_channel(b, pair[p], 0);
+-            acc[hi[p]] = nir_channel(b, pair[p], 1);
++         for (unsigned t = 0; t < num_twins; t++) {
++            for (unsigned p = 0; p < num_pairs; p++) {
++               acc[t * count + lo[p]] = nir_channel(b, pair[t * num_pairs + p], 0);
++               acc[t * count + hi[p]] = nir_channel(b, pair[t * num_pairs + p], 1);
++            }
+          }
+          free(pair);
+       }
+@@ -530,6 +717,8 @@
+    free(single);
+    free(hi);
+    free(lo);
++   free(tb);
++   free(ta);
+    free(terms);
+    free(carried);
+    free(rest);
+@@ -550,6 +739,30 @@
+    return true;
+ }
+ 
++/* The same for uniform weights (obl1vn): for each chain of group, one with the same uniform weights. */
++static bool
++find_uniform_twin(struct dot_chain *chains, unsigned num_chains, const bool *done, unsigned start,
++                  struct dot_chain **group, unsigned count, struct dot_chain **twin)
++{
++   for (unsigned k = 0; k < count; k++) {
++      twin[k] = NULL;
++      /* v5: search all chains, not only from start (the twin group's chains can come in any order). */
++      for (unsigned j = 0; j < num_chains && !twin[k]; j++) {
++         if (done[j] || chains[j].const_w || !same_uniform_weights(group[k], &chains[j]) ||
++             !same_inputs(&chains[start], &chains[j]))
++            continue;
++         bool taken = false;
++         for (unsigned m = 0; m < k; m++)
++            taken |= twin[m] == &chains[j];
++         if (!taken)
++            twin[k] = &chains[j];
++      }
++      if (!twin[k])
++         return false;
++   }
++   return true;
++}
++
+ /* Finds a twin of group among the chains with the same inputs as chains[start]: for each chain of
+  * group, one with the same constant weights.
+  */
+@@ -700,20 +913,80 @@
+          bool all_const = true;
+          for (unsigned k = 0; k < count; k++)
+             all_const &= group[k]->const_w;
+-         for (unsigned j = i + 1; all_const && j < num_chains && num_twins < MAX_TWINS &&
++         const bool uni_twins = !all_const && debug_get_bool_option("RADV_VIOLA_ML_TWINS", true) && all_paired(group, count);
++         /* v6 (obl1vn): uniform twins can come before this group in chains, so search from 0. */
++         unsigned why_tw = 0, why_use = 0;
++         for (unsigned j = all_const ? i + 1 : 0; (all_const || uni_twins) && j < num_chains && num_twins < MAX_TWINS &&
+                                   (num_twins + 1) * count <= MIN2(num_chains, MAX_TWIN_CHAINS);
+               j++) {
+             struct dot_chain **twin = group + num_twins * count;
+-            if (done[j] || !chains[j].const_w || !same_weights(group[0], &chains[j]) ||
+-                !find_twin(chains, num_chains, done, j, group, count, twin) ||
+-                !all_uses_after(group, (num_twins + 1) * count))
++            if (all_const ? (done[j] || !chains[j].const_w || !same_weights(group[0], &chains[j]) ||
++                             !find_twin(chains, num_chains, done, j, group, count, twin))
++                          : (done[j] || chains[j].const_w || !same_uniform_weights(group[0], &chains[j])))
++               continue;
++            if (!all_const && !find_uniform_twin(chains, num_chains, done, j, group, count, twin)) {
++               why_tw++;
++               continue;
++            }
++            /* v7 (obl1vn): the group's own chains may have dropped their running-sum add (the add's
++             * results are used by phis at the top of the loop block); do the same for the twin, and undo it
++             * if the twin still can't be rewritten here. */
++            struct dot_chain *saved = NULL;
++            if (!all_const) {
++               saved = malloc(count * sizeof(*saved));
++               for (unsigned k = 0; k < count; k++) {
++                  saved[k].last = twin[k]->last;
++                  saved[k].num_addends = twin[k]->num_addends;
++                  saved[k].add_at_end = twin[k]->add_at_end;
++                  if (twin[k]->add_at_end && !group[k]->add_at_end)
++                     drop_add_at_end(twin[k]);
++               }
++            }
++            if (!all_uses_after(group, (num_twins + 1) * count)) {
++               if (saved) {
++                  if (debug_get_bool_option("RADV_VIOLA_ML_TWIN_DEBUG", false)) {
++                     const unsigned tot = (num_twins + 1) * count;
++                     const unsigned end = last_chain(group, tot)->last->instr.index;
++                     for (unsigned k = 0; k < tot; k++) {
++                        if (!uses_after(group[k], end)) {
++                           fprintf(stderr, "radv viola twins: uses check: chain %u (add_at_end %d, last index %u, end %u) used by: ",
++                                   k, group[k]->add_at_end, group[k]->last->instr.index, end);
++                           nir_foreach_use_including_if (use, &group[k]->last->def) {
++                              if (!nir_src_is_if(use)) {
++                                 nir_print_instr(nir_src_use_instr(use), stderr);
++                                 fprintf(stderr, " (index %u) | ", nir_src_use_instr(use)->index);
++                              }
++                           }
++                           fprintf(stderr, "\n");
++                           break;
++                        }
++                     }
++                  }
++                  for (unsigned k = 0; k < count; k++) {
++                     twin[k]->last = saved[k].last;
++                     twin[k]->num_addends = saved[k].num_addends;
++                     twin[k]->add_at_end = saved[k].add_at_end;
++                  }
++                  free(saved);
++               }
++               why_use++;
+                continue;
++            }
++            free(saved);
+             for (unsigned k = 0; k < count; k++)
+                done[twin[k] - chains] = true;
+             num_twins++;
+          }
+ 
++         if (!all_const && debug_get_bool_option("RADV_VIOLA_ML_TWIN_DEBUG", false)) {
++            unsigned cand = 0;
++            for (unsigned j = 0; j < num_chains; j++)
++               cand += !done[j] && !chains[j].const_w && same_uniform_weights(group[0], &chains[j]);
++            fprintf(stderr, "radv viola twins: group of %u chains (%u terms): all paired %d, twins %u, same-weight candidates left %u, failed: twin search %u, uses %u\n",
++                    count, group[0]->num_terms, all_paired(group, count), num_twins, cand, why_tw, why_use);
++         }
+          emit_group(ctx, group, count, num_twins);
++         ctx->stats.twins += num_twins - 1;
+          ctx->stats.chains += count * num_twins;
+          progress = true;
+ 
+@@ -929,9 +1202,76 @@
+    return true;
+ }
+ 
++/* The only use of def, if it is an ALU instruction. */
++static nir_alu_instr *
++single_alu_use(nir_def *def)
++{
++   if (!list_is_singular(&def->uses))
++      return NULL;
++   nir_src *use = list_first_entry(&def->uses, nir_src, use_link);
++   if (nir_src_is_if(use) || nir_src_use_instr(use)->type != nir_instr_type_alu)
++      return NULL;
++   return nir_instr_as_alu(nir_src_use_instr(use));
++}
++
++/* obl1vn (v10): a flush of a chain into a float accumulator, a + float(sum) * s (as ffma, or fmul and fadd),
++ * becomes a + lo * (2^14 s) + hi * (2^14 s): two fma_mix per chain instead of three instructions, when the
++ * chain has no int32 part. Only float arithmetic changes (rounding order); RADV_VIOLA_ML_FUSE_FLUSH=0 turns it off.
++ * The old instructions are left for dead code elimination.
++ */
++static bool
++fuse_flush(nir_builder *b, nir_alu_instr *cvt, struct dot_ctx *ctx)
++{
++   if (cvt->op != nir_op_i2f32 || cvt->def.num_components != 1 ||
++       !debug_get_bool_option("RADV_VIOLA_ML_FUSE_FLUSH", true))
++      return false;
++   const struct dot_sum *sum = find_sum(ctx, nir_get_scalar(cvt->src[0].src.ssa, cvt->src[0].swizzle[0]));
++   if (!sum || !sum->rest)
++      return false;
++   nir_scalar rest = nir_scalar_chase_movs(nir_get_scalar(sum->rest, 0));
++   if (!nir_scalar_is_const(rest) || nir_scalar_as_uint(rest) != 0)
++      return false;
++
++   nir_alu_instr *use = single_alu_use(&cvt->def);
++   if (!use || use->def.num_components != 1 || use->def.bit_size != 32)
++      return false;
++   nir_scalar sc, acc;
++   nir_alu_instr *target;
++   if (use->op == nir_op_ffma && use->src[2].src.ssa != &cvt->def &&
++       (use->src[0].src.ssa == &cvt->def) != (use->src[1].src.ssa == &cvt->def)) {
++      unsigned i = use->src[0].src.ssa == &cvt->def ? 1 : 0;
++      sc = nir_get_scalar(use->src[i].src.ssa, use->src[i].swizzle[0]);
++      acc = nir_get_scalar(use->src[2].src.ssa, use->src[2].swizzle[0]);
++      target = use;
++   } else if (use->op == nir_op_fmul && (use->src[0].src.ssa == &cvt->def) != (use->src[1].src.ssa == &cvt->def)) {
++      unsigned i = use->src[0].src.ssa == &cvt->def ? 1 : 0;
++      nir_alu_instr *add = single_alu_use(&use->def);
++      if (!add || add->op != nir_op_fadd || add->def.num_components != 1 ||
++          (add->src[0].src.ssa == &use->def) == (add->src[1].src.ssa == &use->def))
++         return false;
++      unsigned j = add->src[0].src.ssa == &use->def ? 1 : 0;
++      sc = nir_get_scalar(use->src[i].src.ssa, use->src[i].swizzle[0]);
++      acc = nir_get_scalar(add->src[j].src.ssa, add->src[j].swizzle[0]);
++      target = add;
++   } else {
++      return false;
++   }
++
++   b->cursor = nir_before_instr(&target->instr);
++   nir_def *k = nir_fmul_imm(b, nir_mov_scalar(b, sc), 16384.0);
++   nir_def *v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_x(b, sum->fp16)), k, nir_mov_scalar(b, acc));
++   if (sum->hi)
++      v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_y(b, sum->fp16)), k, v);
++   nir_def_rewrite_uses(&target->def, v);
++   ctx->stats.flush++;
++   return true;
++}
++
+ static bool
+ fuse_requant(nir_builder *b, nir_alu_instr *pack, struct dot_ctx *ctx)
+ {
++   if (fuse_flush(b, pack, ctx))
++      return true;
+    if (fuse_i2f(b, pack, ctx))
+       return true;
+    if (pack->op != nir_op_pack_32_4x8)
+@@ -1083,9 +1423,9 @@
+    progress |= nir_shader_instructions_pass(shader, lower_remaining, nir_metadata_control_flow, &ctx.stats);
+ 
+    if (progress && debug_get_bool_option("RADV_VIOLA_ML_DEBUG", false))
+-      fprintf(stderr, "radv viola int8: %s: %u dot chains -> %u int8 matrix ops, %u dot4 emulated, %u quantize ops\n",
++      fprintf(stderr, "radv viola int8: %s: %u dot chains -> %u int8 matrix ops, %u dot4 emulated, %u quantize ops (12-MAC: %u, twin groups: %u, fused flushes: %u)\n",
+               _mesa_shader_stage_to_abbrev(shader->info.stage), ctx.stats.chains, ctx.stats.ops,
+-              ctx.stats.lowered, ctx.stats.quant);
++              ctx.stats.lowered, ctx.stats.quant, ctx.stats.ops12, ctx.stats.twins, ctx.stats.flush);
+    *has_ml_ops = ctx.stats.ops > 0;
+    return progress;
+ }
+--- a/src/amd/compiler/aco_scheduler.cpp	2026-11-21 23:29:00.846341355 +0530
++++ b/src/amd/compiler/aco_scheduler.cpp	2026-11-21 23:29:00.862969184 +0530
+@@ -10,6 +10,7 @@
+ #include "common/amdgfxregs.h"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <vector>
+ 
+ #define SMEM_WINDOW_SIZE    (256 - ctx.occupancy_factor * 16)
+@@ -1432,6 +1433,13 @@
+    int vgpr_demand = std::max<int>(24, usage.vgpr) + 12 * reg_file_multiple;
+    int target_waves = std::max(wave_minimum, program->dev.physical_vgprs / vgpr_demand);
+    target_waves = max_suitable_waves(program, std::min<int>(program->num_waves, target_waves));
++   /* obl1vn (viola v20, agent gemm): env ACO_VIOLA_MIN_WAVES=n raises the scheduler's wave target to n (capped by what the
++    * pre-schedule register demand allows), so it stops trading occupancy for load hoisting. Scheduling only. */
++   if (const char *mw = getenv("ACO_VIOLA_MIN_WAVES")) {
++      const int w = atoi(mw) * wave_factor / 2;
++      if (w > target_waves)
++         target_waves = max_suitable_waves(program, std::min<int>(program->num_waves, w));
++   }
+    assert(target_waves >= program->min_waves);
+ 
+    ctx.mv.max_registers = get_addr_regs_from_waves(program, target_waves);
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c	2026-11-21 23:32:34.227675719 +0530
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c	2026-11-21 23:32:34.243636824 +0530
+@@ -319,8 +319,14 @@
+    for (unsigned i = 0; i < a->num_terms; i++) {
+       nir_scalar wa = nir_scalar_chase_movs(a->terms[i].w);
+       nir_scalar wb = nir_scalar_chase_movs(b->terms[i].w);
+-      if (!tuple_weight(wa) || wa.def != wb.def || wb.comp != wa.comp + 2)
+-         return false;
++      if (tuple_weight(wa) && wa.def == wb.def && wb.comp == wa.comp + 2)
++         continue;
++      /* obl1vn (v21): env RADV_VIOLA_ML_CPAIR=1 also pairs computed uniform weights (e.g. unpacked from 4-bit); the emitter
++       * then puts them into a vec3 (w_lo, w_lo, w_hi) so the op still reads them two components apart. */
++      if (debug_get_bool_option("RADV_VIOLA_ML_CPAIR", false) && !nir_scalar_is_const(wa) && !nir_scalar_is_const(wb) &&
++          !(wa.def == wb.def && wa.comp == wb.comp))
++         continue;
++      return false;
+    }
+    return true;
+ }
+@@ -643,6 +649,13 @@
+                x[t] = nir_mov_scalar(b, chains[t * count]->terms[s].x);
+             for (unsigned p = 0; p < num_pairs; p++) {
+                nir_scalar w = reload(ctx, chains[lo[p]]->terms[s].w);
++               nir_scalar wh = nir_scalar_chase_movs(chains[hi[p]]->terms[s].w);
++               if (!(tuple_weight(w) && nir_scalar_chase_movs(chains[lo[p]]->terms[s].w).def == wh.def &&
++                     wh.comp == nir_scalar_chase_movs(chains[lo[p]]->terms[s].w).comp + 2)) {
++                  /* obl1vn (v21): computed weights -> vec3 (w_lo, w_lo, w_hi), read at base 0 */
++                  nir_def *wl = nir_mov_scalar(b, w), *whd = nir_mov_scalar(b, reload(ctx, chains[hi[p]]->terms[s].w));
++                  w = nir_get_scalar(nir_vec3(b, wl, wl, whd), 0);
++               }
+                for (unsigned t = 0; t < num_twins; t++) {
+                   nir_def **q = &pair[t * num_pairs + p];
+                   if (s % 2)
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c	2026-11-21 23:47:33.390019673 +0530
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c	2026-11-21 23:47:33.406661639 +0530
+@@ -314,7 +314,7 @@
+  * same load.
+  */
+ static bool
+-tuple_pair(const struct dot_chain *a, const struct dot_chain *b)
++tuple_pair_x(const struct dot_chain *a, const struct dot_chain *b, bool loose)
+ {
+    for (unsigned i = 0; i < a->num_terms; i++) {
+       nir_scalar wa = nir_scalar_chase_movs(a->terms[i].w);
+@@ -322,8 +322,8 @@
+       if (tuple_weight(wa) && wa.def == wb.def && wb.comp == wa.comp + 2)
+          continue;
+       /* obl1vn (v21): env RADV_VIOLA_ML_CPAIR=1 also pairs computed uniform weights (e.g. unpacked from 4-bit); the emitter
+-       * then puts them into a vec3 (w_lo, w_lo, w_hi) so the op still reads them two components apart. */
+-      if (debug_get_bool_option("RADV_VIOLA_ML_CPAIR", false) && !nir_scalar_is_const(wa) && !nir_scalar_is_const(wb) &&
++       * then puts them into a vec3 (w_lo, undef, w_hi) (v22) so the op still reads them two components apart. */
++      if (loose && !nir_scalar_is_const(wa) && !nir_scalar_is_const(wb) &&
+           !(wa.def == wb.def && wa.comp == wb.comp))
+          continue;
+       return false;
+@@ -331,6 +331,12 @@
+    return true;
+ }
+ 
++static bool
++tuple_pair(const struct dot_chain *a, const struct dot_chain *b)
++{
++   return tuple_pair_x(a, b, false);
++}
++
+ /* obl1vn (2026-11-19): 12-MAC pairs for uniform weights. Op 0x23 without the literal still adds
+  * S0 * s[n+2] into the second accumulator (Borchev's VIOLA_INSTRUCTIONS.md: "the literal weight is 0,
+  * so D1 only gets the S0 product"), so one op can do 3 of its 4 dot4 products. Two chains a and b
+@@ -470,14 +476,18 @@
+          order[k - 1] = t;
+       }
+    }
+-   for (unsigned oi = 0; oi < count; oi++) {
+-      const unsigned i = order[oi];
+-      for (unsigned oj = 0; oj < count && !paired[i]; oj++) {
+-         const unsigned j = order[oj];
+-         if (j != i && !paired[j] && tuple_pair(chains[i], chains[j])) {
+-            lo[*num_pairs] = i;
+-            hi[(*num_pairs)++] = j;
+-            paired[i] = paired[j] = true;
++   /* obl1vn (v22): strict in-place pairs first; with RADV_VIOLA_ML_CPAIR=1 a second pass pairs the rest (computed weights). */
++   const bool cpair = debug_get_bool_option("RADV_VIOLA_ML_CPAIR", false);
++   for (unsigned pass = 0; pass < (cpair ? 2u : 1u); pass++) {
++      for (unsigned oi = 0; oi < count; oi++) {
++         const unsigned i = order[oi];
++         for (unsigned oj = 0; oj < count && !paired[i]; oj++) {
++            const unsigned j = order[oj];
++            if (j != i && !paired[j] && tuple_pair_x(chains[i], chains[j], pass == 1)) {
++               lo[*num_pairs] = i;
++               hi[(*num_pairs)++] = j;
++               paired[i] = paired[j] = true;
++            }
+          }
+       }
+    }
+@@ -654,7 +664,7 @@
+                      wh.comp == nir_scalar_chase_movs(chains[lo[p]]->terms[s].w).comp + 2)) {
+                   /* obl1vn (v21): computed weights -> vec3 (w_lo, w_lo, w_hi), read at base 0 */
+                   nir_def *wl = nir_mov_scalar(b, w), *whd = nir_mov_scalar(b, reload(ctx, chains[hi[p]]->terms[s].w));
+-                  w = nir_get_scalar(nir_vec3(b, wl, wl, whd), 0);
++                  w = nir_get_scalar(nir_vec3(b, wl, nir_undef(b, 1, 32), whd), 0);
+                }
+                for (unsigned t = 0; t < num_twins; t++) {
+                   nir_def **q = &pair[t * num_pairs + p];
+--- a/src/amd/compiler/aco_interface.cpp	2026-11-22 00:01:44.682109678 +0530
++++ b/src/amd/compiler/aco_interface.cpp	2026-11-22 00:01:44.699205981 +0530
+@@ -13,11 +13,63 @@
+ #include "ac_gpu_info.h"
+ #include "nir.h"
+ #include <vector>
++#include <algorithm>
++#include <cstdlib>
+ 
+ using namespace aco;
+ 
+ namespace {
+ 
++/* obl1vn (viola v23, agent gemm): env ACO_VIOLA_SINK=d sinks reorderable MUBUF loads (with a result) down to d
++ * instructions before their first use in the same block, before liveness and scheduling, so the X loads of a K chunk
++ * no longer all sit live at the loop top. Never moves across memory writes, atomics, barriers, branches, exec writes,
++ * logical start/end or SOPP; may pass other movable loads and SMEM. Instruction placement only. */
++bool
++viola_movable_load(const aco::Instruction* in)
++{
++   return in->isMUBUF() && !in->definitions.empty() && in->definitions[0].isTemp() && in->mubuf().sync.can_reorder() &&
++          !(in->mubuf().sync.semantics & aco::semantic_atomic);
++}
++
++bool
++viola_blocks_motion(const aco::Instruction* in)
++{
++   if (viola_movable_load(in) || in->isSMEM())
++      return false;
++   if (in->isVMEM() || in->isFlatLike() || in->isBarrier() || in->isBranch() || in->writes_exec() ||
++       in->format == aco::Format::SOPP || in->opcode == aco::aco_opcode::p_logical_start ||
++       in->opcode == aco::aco_opcode::p_logical_end || in->opcode == aco::aco_opcode::p_phi ||
++       in->opcode == aco::aco_opcode::p_linear_phi)
++      return true;
++   if (in->isDS() && in->definitions.empty())
++      return true;
++   return false;
++}
++
++void
++viola_sink_vmem_loads(aco::Program* program, int dist)
++{
++   for (aco::Block& block : program->blocks) {
++      auto& ins = block.instructions;
++      for (int i = (int)ins.size() - 1; i >= 0; i--) {
++         if (!viola_movable_load(ins[i].get()))
++            continue;
++         const unsigned id = ins[i]->definitions[0].tempId();
++         int u = -1;
++         for (int k = i + 1; k < (int)ins.size() && u < 0; k++)
++            for (const aco::Operand& op : ins[k]->operands)
++               if (op.isTemp() && op.tempId() == id) { u = k; break; }
++         if (u < 0)
++            continue;
++         int target = std::max(i, u - dist);
++         for (int k = i + 1; k <= target; k++)
++            if (viola_blocks_motion(ins[k].get())) { target = k - 1; break; }
++         if (target > i)
++            std::rotate(ins.begin() + i, ins.begin() + i + 1, ins.begin() + target + 1);
++      }
++   }
++}
++
+ static void
+ validate(Program* program)
+ {
+@@ -98,6 +150,8 @@
+    validate(program.get());
+ 
+    /* spilling and scheduling */
++   if (const char *sk = getenv("ACO_VIOLA_SINK"))
++      viola_sink_vmem_loads(program.get(), atoi(sk));
+    live_var_analysis(program.get());
+    if (program->collect_statistics)
+       collect_presched_stats(program.get());
+--- a/src/amd/compiler/aco_interface.cpp	2026-11-22 00:06:05.414273919 +0530
++++ b/src/amd/compiler/aco_interface.cpp	2026-11-22 00:06:05.430063388 +0530
+@@ -61,6 +61,31 @@
+                if (op.isTemp() && op.tempId() == id) { u = k; break; }
+          if (u < 0)
+             continue;
++         /* obl1vn (v24): a vector load is usually split right away (p_split_vector) — then sink load + split together
++          * to before the first use of any split component. */
++         if (ins[u]->opcode == aco::aco_opcode::p_split_vector) {
++            int u2 = -1;
++            for (int k = u + 1; k < (int)ins.size() && u2 < 0; k++)
++               for (const aco::Operand& op : ins[k]->operands) {
++                  for (const aco::Definition& d : ins[u]->definitions)
++                     if (op.isTemp() && d.isTemp() && op.tempId() == d.tempId()) { u2 = k; break; }
++                  if (u2 >= 0) break;
++               }
++            if (u2 < 0)
++               continue;
++            int target = std::max(u, u2 - dist);
++            for (int k = u + 1; k <= target; k++)
++               if (viola_blocks_motion(ins[k].get())) { target = k - 1; break; }
++            if (target > u) {
++               std::rotate(ins.begin() + u, ins.begin() + u + 1, ins.begin() + target + 1);   /* split -> target */
++               int lt = target - 1;
++               for (int k = i + 1; k <= lt; k++)
++                  if (viola_blocks_motion(ins[k].get())) { lt = k - 1; break; }
++               if (lt > i)
++                  std::rotate(ins.begin() + i, ins.begin() + i + 1, ins.begin() + lt + 1);       /* load -> before split */
++            }
++            continue;
++         }
+          int target = std::max(i, u - dist);
+          for (int k = i + 1; k <= target; k++)
+             if (viola_blocks_motion(ins[k].get())) { target = k - 1; break; }
+@@ -150,8 +175,11 @@
+    validate(program.get());
+ 
+    /* spilling and scheduling */
+-   if (const char *sk = getenv("ACO_VIOLA_SINK"))
++   if (const char *sk = getenv("ACO_VIOLA_SINK")) {
+       viola_sink_vmem_loads(program.get(), atoi(sk));
++      if (getenv("ACO_VIOLA_SINK_DEBUG"))
++         aco_print_program(program.get(), stderr);
++   }
+    live_var_analysis(program.get());
+    if (program->collect_statistics)
+       collect_presched_stats(program.get());
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
+@@ -45,6 +45,23 @@
+ 
+ #define MAX_TERMS 64
+ 
++/* obl1vn (v27): env RADV_VIOLA_ML_MAX_TERMS (3..128, default 64) sets the chain length limit; the arrays hold up to
++ * MAX_TERMS_CAP terms. Only the chain length changes: the same ops with the same operand rules are emitted. An fp16 sum of
++ * 128 terms stays below 2^23, so the requant bound below (shift 8 or more -> below 2^15) still holds.
++ */
++#define MAX_TERMS_CAP 128
++
++static unsigned
++max_terms(void)
++{
++   static int v = -1;
++   if (v < 0) {
++      int n = (int)debug_get_num_option("RADV_VIOLA_ML_MAX_TERMS", MAX_TERMS);
++      v = n < 3 ? MAX_TERMS : n > MAX_TERMS_CAP ? MAX_TERMS_CAP : n;
++   }
++   return v;
++}
++
+ /* Groups rewritten together, and the most chains in them, which are all live at once. */
+ #define MAX_TWINS       4
+ #define MAX_TWIN_CHAINS 128
+@@ -70,8 +87,8 @@
+    unsigned num_terms, num_addends;
+    bool const_w;
+    bool add_at_end; /* last is an add of the result into a running sum, the last addend */
+-   struct dot_term terms[MAX_TERMS];
+-   struct dot_addend addends[MAX_TERMS];
++   struct dot_term terms[MAX_TERMS_CAP];
++   struct dot_addend addends[MAX_TERMS_CAP];
+ };
+ 
+ /* A chain result written by this pass: rest + fp16 * 2^14. */
+@@ -247,7 +264,7 @@
+    for (unsigned k = 0; k <= chain->num_addends; k++) {
+       struct hash_entry *he = _mesa_hash_table_search(ctx->sums, chain_part(chain, k).def);
+       const struct dot_sum *sum = he ? he->data : NULL;
+-      if (sum && sum->terms + chain->num_terms <= MAX_TERMS && (hi || !sum->hi)) {
++      if (sum && sum->terms + chain->num_terms <= max_terms() && (hi || !sum->hi)) {
+          *acc = sum->fp16;
+          *rest = sum->rest;
+          *terms = sum->terms + chain->num_terms;
+@@ -863,7 +880,7 @@
+           */
+          if (next && addend.iadd && addend.iadd->instr.pass_flags)
+             break;
+-         if (next && chain->num_terms == MAX_TERMS) {
++         if (next && chain->num_terms == max_terms()) {
+             /* The rest is another chain, which continues this one. */
+             next->instr.pass_flags = 0;
+             break;
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
+@@ -45,11 +45,14 @@
+ 
+ #define MAX_TERMS 64
+ 
+-/* obl1vn (v27): env RADV_VIOLA_ML_MAX_TERMS (3..128, default 64) sets the chain length limit; the arrays hold up to
++/* obl1vn (v27): env RADV_VIOLA_ML_MAX_TERMS (3..264, default 64) sets the chain length limit; the arrays hold up to
+  * MAX_TERMS_CAP terms. Only the chain length changes: the same ops with the same operand rules are emitted. An fp16 sum of
+  * 128 terms stays below 2^23, so the requant bound below (shift 8 or more -> below 2^15) still holds.
++ * obl1vn (v30): cap raised 128 -> 264 (GS512 = 132-term and GS1024 = 264-term 12-MAC chains; the fp16 sum value stays below
++ * 2^24 / 2^14 = 1024, far inside the fp16 range). For chains over 128 terms the requant bound no longer holds, so
++ * requant_input clamps to [-256, 256] (normal ALU, as for shifts below 8) whenever the limit is above 128.
+  */
+-#define MAX_TERMS_CAP 128
++#define MAX_TERMS_CAP 264
+ 
+ static unsigned
+ max_terms(void)
+@@ -1222,7 +1225,7 @@
+    nir_def *v = nir_fadd_imm(b, nir_fmul_imm(b, nir_i2f32(b, rest), 1.0 / (1u << s)), 0.5);
+    for (unsigned i = 0; i < 2 && r->sum[i]; i++)
+       v = sum_to_float(b, r->sum[i], 16384.0 / (1u << s), v);
+-   if (s < 8)
++   if (s < 8 || max_terms() > 128) /* obl1vn (v30): chains over 128 terms can exceed the bound */
+       v = nir_fmin(b, nir_fmax(b, v, nir_imm_float(b, -256.0)), nir_imm_float(b, 256.0));
+    return nir_f2f16_rtne(b, v);
+ }
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
+@@ -100,6 +100,9 @@
+    nir_def *rest;
+    unsigned terms; /* in the fp16 sum */
+    bool hi;        /* the high half is used */
++   /* obl1vn (v31): the registers that hold the low and the high half of the sum before the 12-MAC pair is swapped back
++    * (low half = bits 0-15 of lo_src, high half = bits 16-31 of hi_src); both == fp16 for every other chain. */
++   nir_def *lo_src, *hi_src;
+ };
+ 
+ struct dot_ctx {
+@@ -544,6 +547,7 @@
+    nir_def **rest = malloc(total * sizeof(*rest));
+    int *carried = malloc(total * sizeof(*carried));
+    unsigned *terms = malloc(total * sizeof(*terms));
++   nir_def **hlo = calloc(total, sizeof(*hlo)), **hhi = calloc(total, sizeof(*hhi)); /* obl1vn (v31) */
+ 
+    /* With uniform weights, pair the chains that can share dot4x2t ops, lowest component first so
+     * that it gets the partner two components up.
+@@ -659,6 +663,12 @@
+                nir_def *back = swap_hi(b, pair[t * num_triples + p]);
+                acc[t * count + ta[p]] = nir_channel(b, back, 0);
+                acc[t * count + tb[p]] = nir_channel(b, back, 1);
++               /* obl1vn (v31): back.x = (pair.x lo, pair.y hi), back.y = (pair.y lo, pair.x hi) */
++               nir_def *px = nir_channel(b, pair[t * num_triples + p], 0), *py = nir_channel(b, pair[t * num_triples + p], 1);
++               hlo[t * count + ta[p]] = px;
++               hhi[t * count + ta[p]] = py;
++               hlo[t * count + tb[p]] = py;
++               hhi[t * count + tb[p]] = px;
+             }
+          }
+          free(pair);
+@@ -753,9 +763,13 @@
+       info->rest = rest[i];
+       info->terms = terms[i];
+       info->hi = paired[i];
++      info->lo_src = hlo[i] ? hlo[i] : acc[i];
++      info->hi_src = hhi[i] ? hhi[i] : acc[i];
+       _mesa_hash_table_insert(ctx->sums, sum, info);
+       nir_def_rewrite_uses(&chains[i]->last->def, sum);
+    }
++   free(hhi);
++   free(hlo);
+    free(paired);
+    free(single);
+    free(hi);
+@@ -1261,6 +1275,9 @@
+  * becomes a + lo * (2^14 s) + hi * (2^14 s): two fma_mix per chain instead of three instructions, when the
+  * chain has no int32 part. Only float arithmetic changes (rounding order); RADV_VIOLA_ML_FUSE_FLUSH=0 turns it off.
+  * The old instructions are left for dead code elimination.
++ * obl1vn (v31): with RADV_VIOLA_ML_FLUSH_DIRECT=1 (default off) the two halves are read from the registers of the
++ * 12-MAC pair as the ops left them (fma_mix selects the half), so the swap back of the pair (two v_bfi per pair) is
++ * dead code. Same values in the same order -> the same result bits.
+  */
+ static bool
+ fuse_flush(nir_builder *b, nir_alu_instr *cvt, struct dot_ctx *ctx)
+@@ -1302,9 +1319,11 @@
+ 
+    b->cursor = nir_before_instr(&target->instr);
+    nir_def *k = nir_fmul_imm(b, nir_mov_scalar(b, sc), 16384.0);
+-   nir_def *v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_x(b, sum->fp16)), k, nir_mov_scalar(b, acc));
++   const bool direct = debug_get_bool_option("RADV_VIOLA_ML_FLUSH_DIRECT", false);
++   nir_def *src_lo = direct ? sum->lo_src : sum->fp16, *src_hi = direct ? sum->hi_src : sum->fp16;
++   nir_def *v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_x(b, src_lo)), k, nir_mov_scalar(b, acc));
+    if (sum->hi)
+-      v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_y(b, sum->fp16)), k, v);
++      v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_y(b, src_hi)), k, v);
+    nir_def_rewrite_uses(&target->def, v);
+    ctx->stats.flush++;
+    return true;
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
+@@ -103,6 +103,11 @@
+    /* obl1vn (v31): the registers that hold the low and the high half of the sum before the 12-MAC pair is swapped back
+     * (low half = bits 0-15 of lo_src, high half = bits 16-31 of hi_src); both == fp16 for every other chain. */
+    nir_def *lo_src, *hi_src;
++   /* obl1vn (v32): the other chain of the same 12-MAC pair (NULL otherwise), the sum def, and whether the packed flush
++    * (RADV_VIOLA_ML_FLUSH_PK=1) already wrote both chains of the pair. */
++   struct dot_sum *mate;
++   nir_def *def;
++   bool pk_done;
+ };
+ 
+ struct dot_ctx {
+@@ -548,6 +553,10 @@
+    int *carried = malloc(total * sizeof(*carried));
+    unsigned *terms = malloc(total * sizeof(*terms));
+    nir_def **hlo = calloc(total, sizeof(*hlo)), **hhi = calloc(total, sizeof(*hhi)); /* obl1vn (v31) */
++   int *mate = malloc(total * sizeof(*mate)); /* obl1vn (v32): chain index of the 12-MAC pair partner, or -1 */
++   struct dot_sum **infos = calloc(total, sizeof(*infos));
++   for (unsigned i = 0; i < total; i++)
++      mate[i] = -1;
+ 
+    /* With uniform weights, pair the chains that can share dot4x2t ops, lowest component first so
+     * that it gets the partner two components up.
+@@ -669,6 +678,8 @@
+                hhi[t * count + ta[p]] = py;
+                hlo[t * count + tb[p]] = py;
+                hhi[t * count + tb[p]] = px;
++               mate[t * count + ta[p]] = t * count + tb[p];
++               mate[t * count + tb[p]] = t * count + ta[p];
+             }
+          }
+          free(pair);
+@@ -765,9 +776,19 @@
+       info->hi = paired[i];
+       info->lo_src = hlo[i] ? hlo[i] : acc[i];
+       info->hi_src = hhi[i] ? hhi[i] : acc[i];
++      info->mate = NULL;
++      info->def = sum;
++      info->pk_done = false;
++      infos[i] = info;
+       _mesa_hash_table_insert(ctx->sums, sum, info);
+       nir_def_rewrite_uses(&chains[i]->last->def, sum);
+    }
++   for (unsigned i = 0; i < total; i++) {
++      if (mate[i] >= 0)
++         infos[i]->mate = infos[mate[i]];
++   }
++   free(infos);
++   free(mate);
+    free(hhi);
+    free(hlo);
+    free(paired);
+@@ -1279,47 +1300,174 @@
+  * 12-MAC pair as the ops left them (fma_mix selects the half), so the swap back of the pair (two v_bfi per pair) is
+  * dead code. Same values in the same order -> the same result bits.
+  */
+-static bool
+-fuse_flush(nir_builder *b, nir_alu_instr *cvt, struct dot_ctx *ctx)
++/* obl1vn (v32): the flush pattern of fuse_flush for the i2f32 cvt of sum: a + float(sum) * s as ffma, or fmul and fadd.
++ * Returns the instruction whose result is the new accumulator, with the scale and the accumulator. */
++static nir_alu_instr *
++match_flush(nir_alu_instr *cvt, const struct dot_sum *sum, nir_scalar *sc, nir_scalar *acc)
+ {
+-   if (cvt->op != nir_op_i2f32 || cvt->def.num_components != 1 ||
+-       !debug_get_bool_option("RADV_VIOLA_ML_FUSE_FLUSH", true))
+-      return false;
+-   const struct dot_sum *sum = find_sum(ctx, nir_get_scalar(cvt->src[0].src.ssa, cvt->src[0].swizzle[0]));
+    if (!sum || !sum->rest)
+-      return false;
++      return NULL;
+    nir_scalar rest = nir_scalar_chase_movs(nir_get_scalar(sum->rest, 0));
+    if (!nir_scalar_is_const(rest) || nir_scalar_as_uint(rest) != 0)
+-      return false;
++      return NULL;
+ 
+    nir_alu_instr *use = single_alu_use(&cvt->def);
+    if (!use || use->def.num_components != 1 || use->def.bit_size != 32)
+-      return false;
+-   nir_scalar sc, acc;
+-   nir_alu_instr *target;
++      return NULL;
+    if (use->op == nir_op_ffma && use->src[2].src.ssa != &cvt->def &&
+        (use->src[0].src.ssa == &cvt->def) != (use->src[1].src.ssa == &cvt->def)) {
+       unsigned i = use->src[0].src.ssa == &cvt->def ? 1 : 0;
+-      sc = nir_get_scalar(use->src[i].src.ssa, use->src[i].swizzle[0]);
+-      acc = nir_get_scalar(use->src[2].src.ssa, use->src[2].swizzle[0]);
+-      target = use;
++      *sc = nir_get_scalar(use->src[i].src.ssa, use->src[i].swizzle[0]);
++      *acc = nir_get_scalar(use->src[2].src.ssa, use->src[2].swizzle[0]);
++      return use;
+    } else if (use->op == nir_op_fmul && (use->src[0].src.ssa == &cvt->def) != (use->src[1].src.ssa == &cvt->def)) {
+       unsigned i = use->src[0].src.ssa == &cvt->def ? 1 : 0;
+       nir_alu_instr *add = single_alu_use(&use->def);
+       if (!add || add->op != nir_op_fadd || add->def.num_components != 1 ||
+           (add->src[0].src.ssa == &use->def) == (add->src[1].src.ssa == &use->def))
+-         return false;
++         return NULL;
+       unsigned j = add->src[0].src.ssa == &use->def ? 1 : 0;
+-      sc = nir_get_scalar(use->src[i].src.ssa, use->src[i].swizzle[0]);
+-      acc = nir_get_scalar(add->src[j].src.ssa, add->src[j].swizzle[0]);
+-      target = add;
+-   } else {
++      *sc = nir_get_scalar(use->src[i].src.ssa, use->src[i].swizzle[0]);
++      *acc = nir_get_scalar(add->src[j].src.ssa, add->src[j].swizzle[0]);
++      return add;
++   }
++   return NULL;
++}
++
++/* obl1vn (v32): the i2f32 of a sum, when it is the only use of the sum. */
++static nir_alu_instr *
++sum_cvt(const struct dot_sum *sum)
++{
++   if (!list_is_singular(&sum->def->uses))
++      return NULL;
++   nir_src *u = list_first_entry(&sum->def->uses, nir_src, use_link);
++   if (nir_src_is_if(u) || nir_src_use_instr(u)->type != nir_instr_type_alu)
++      return NULL;
++   nir_alu_instr *cvt = nir_instr_as_alu(nir_src_use_instr(u));
++   return cvt->op == nir_op_i2f32 && cvt->def.num_components == 1 ? cvt : NULL;
++}
++
++/* obl1vn (v32): an fp16 accumulator: the flush result goes only to f2f16, its accumulator is f2f32 of a 16-bit value. */
++static nir_alu_instr *
++f16_store(nir_alu_instr *target, nir_scalar acc, nir_scalar *acc16)
++{
++   nir_alu_instr *st = single_alu_use(&target->def);
++   if (!st || (st->op != nir_op_f2f16 && st->op != nir_op_f2f16_rtne) || st->def.num_components != 1)
++      return NULL;
++   acc = nir_scalar_chase_movs(acc);
++   if (!nir_scalar_is_alu(acc) || nir_scalar_alu_op(acc) != nir_op_f2f32)
++      return NULL;
++   nir_scalar a = nir_scalar_chase_alu_src(acc, 0);
++   if (a.def->bit_size != 16)
++      return NULL;
++   *acc16 = a;
++   return st;
++}
++
++/* obl1vn (v32): whether instruction b comes after a in the same block, and nothing between them reads the result of a. */
++static bool
++later_unused_between(nir_alu_instr *a, nir_alu_instr *b)
++{
++   if (a->instr.block != b->instr.block)
+       return false;
++   for (nir_instr *i = nir_instr_next(&a->instr); i; i = nir_instr_next(i)) {
++      if (i == &b->instr)
++         return true;
++      if (i->type != nir_instr_type_alu)
++         continue;
++      nir_alu_instr *alu = nir_instr_as_alu(i);
++      for (unsigned k = 0; k < nir_op_infos[alu->op].num_inputs; k++) {
++         if (alu->src[k].src.ssa == &a->def)
++            return false;
++      }
+    }
++   return false;
++}
++
++/* obl1vn (v32): RADV_VIOLA_ML_FLUSH_PK=1 (default off): the two chains ta, tb of a 12-MAC pair (x, y) hold
++ * ta = x.lo + y.hi and tb = y.lo + x.hi. With both fp16 accumulators packed in a vec2 (fa, fb):
++ *    f = ffma(x.xy, k, f); f = ffma(y.yx, k, f)      (16-bit vec2 -> two v_pk_fma_f16, op_sel picks the halves)
++ * instead of four fma_mix (two per chain). k = f16(s * 2^14). The rounding changes (fp16 products and two fp16
++ * roundings, tb adds its high half first): not bit-identical, an accuracy gate is needed.
++ * RADV_VIOLA_ML_FLUSH_PK=2 puts tb in the low lane (then tb adds its low half first and ta its high half).
++ */
++static bool
++fuse_flush_pk(nir_builder *b, struct dot_sum *sa, nir_alu_instr *ta, nir_scalar sca, nir_scalar acca, struct dot_ctx *ctx)
++{
++   struct dot_sum *sb = sa->mate;
++   if (!sb || sb->pk_done || !sa->hi || !sb->hi || sa->lo_src != sb->hi_src || sa->hi_src != sb->lo_src ||
++       sa->lo_src == sa->hi_src)
++      return false;
++   nir_alu_instr *cvtb = sum_cvt(sb);
++   if (!cvtb)
++      return false;
++   nir_scalar scb, accb, a16, b16;
++   nir_alu_instr *tb = match_flush(cvtb, sb, &scb, &accb);
++   if (!tb)
++      return false;
++   nir_alu_instr *sta = f16_store(ta, acca, &a16), *stb = f16_store(tb, accb, &b16);
++   if (!sta || !stb)
++      return false;
++   /* RADV_VIOLA_ML_FLUSH_PK=2: the other chain in the low lane (the vec2 lane order is a register-allocation choice only) */
++   if (debug_get_num_option("RADV_VIOLA_ML_FLUSH_PK", 0) == 2) {
++      struct dot_sum *ts = sa; sa = sb; sb = ts;
++      nir_alu_instr *tt = sta; sta = stb; stb = tt;
++      nir_scalar t1 = sca; sca = scb; scb = t1;
++      nir_scalar t2 = a16; a16 = b16; b16 = t2;
++   }
++   nir_alu_instr *late;
++   if (later_unused_between(sta, stb))
++      late = stb;
++   else if (later_unused_between(stb, sta))
++      late = sta;
++   else
++      return false;
++
++   b->cursor = nir_before_instr(&late->instr);
++   nir_def *ka = nir_f2f16_rtne(b, nir_fmul_imm(b, nir_mov_scalar(b, sca), 16384.0));
++   nir_def *kb = nir_f2f16_rtne(b, nir_fmul_imm(b, nir_mov_scalar(b, scb), 16384.0));
++   nir_def *k = nir_vec2(b, ka, kb);
++   nir_def *f = nir_vec2(b, nir_mov_scalar(b, a16), nir_mov_scalar(b, b16));
++   const unsigned yx[2] = {1, 0};
++   f = nir_ffma(b, nir_unpack_32_2x16(b, sa->lo_src), k, f);
++   f = nir_ffma(b, nir_swizzle(b, nir_unpack_32_2x16(b, sa->hi_src), yx, 2), k, f);
++   nir_def_rewrite_uses(&sta->def, nir_channel(b, f, 0));
++   nir_def_rewrite_uses(&stb->def, nir_channel(b, f, 1));
++   sa->pk_done = sb->pk_done = true;
++   ctx->stats.flush += 2;
++   return true;
++}
++
++/* obl1vn (v10): a flush of a chain into a float accumulator, a + float(sum) * s (as ffma, or fmul and fadd),
++ * becomes a + lo * (2^14 s) + hi * (2^14 s): two fma_mix per chain instead of three instructions, when the
++ * chain has no int32 part. Only float arithmetic changes (rounding order); RADV_VIOLA_ML_FUSE_FLUSH=0 turns it off.
++ * The old instructions are left for dead code elimination.
++ * obl1vn (v31): with RADV_VIOLA_ML_FLUSH_DIRECT=1 (default off) the two halves are read from the registers of the
++ * 12-MAC pair as the ops left them (fma_mix selects the half), so the swap back of the pair (two v_bfi per pair) is
++ * dead code. Same values in the same order -> the same result bits.
++ * obl1vn (v32): RADV_VIOLA_ML_FLUSH_PK=1 tries fuse_flush_pk first (it implies FLUSH_DIRECT for the chains it can't pack).
++ */
++static bool
++fuse_flush(nir_builder *b, nir_alu_instr *cvt, struct dot_ctx *ctx)
++{
++   if (cvt->op != nir_op_i2f32 || cvt->def.num_components != 1 ||
++       !debug_get_bool_option("RADV_VIOLA_ML_FUSE_FLUSH", true))
++      return false;
++   struct dot_sum *sum = (struct dot_sum *)find_sum(ctx, nir_get_scalar(cvt->src[0].src.ssa, cvt->src[0].swizzle[0]));
++   if (sum && sum->pk_done)
++      return true; /* obl1vn (v32): written by fuse_flush_pk; the old instructions are dead */
++   nir_scalar sc, acc;
++   nir_alu_instr *target = match_flush(cvt, sum, &sc, &acc);
++   if (!target)
++      return false;
++
++   const bool pk = debug_get_num_option("RADV_VIOLA_ML_FLUSH_PK", 0) != 0; /* 1 or 2 */
++   if (pk && fuse_flush_pk(b, sum, target, sc, acc, ctx))
++      return true;
+ 
+    b->cursor = nir_before_instr(&target->instr);
+    nir_def *k = nir_fmul_imm(b, nir_mov_scalar(b, sc), 16384.0);
+-   const bool direct = debug_get_bool_option("RADV_VIOLA_ML_FLUSH_DIRECT", false);
++   const bool direct = pk || debug_get_bool_option("RADV_VIOLA_ML_FLUSH_DIRECT", false);
+    nir_def *src_lo = direct ? sum->lo_src : sum->fp16, *src_hi = direct ? sum->hi_src : sum->fp16;
+    nir_def *v = nir_ffma(b, nir_f2f32(b, nir_unpack_32_2x16_split_x(b, src_lo)), k, nir_mov_scalar(b, acc));
+    if (sum->hi)
+--- a/src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp
++++ b/src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp
+@@ -12,6 +12,7 @@
+ #include "ac_descriptors.h"
+ #include "ac_nir.h"
+ #include "amdgfxregs.h"
++#include <cstdlib>
+ #include <numeric>
+ #include <stdint.h>
+ 
+@@ -3756,6 +3757,42 @@
+    return ctx->viola_dot_weights[instr];
+ }
+ 
++/* obl1vn (2026-11-25, H287, GPL-3.0): with ACO_VIOLA_SPLITDOT=1, a viola dot result (C, C+1 tuple) that is read by
++ * anything other than the accumulator of the next viola dot (= a chain end, read by the flush) is split right after
++ * the op with emit_split_vector(), so later channel reads take the split elements. RA then keeps both halves in place
++ * (killed split operand) instead of placing the first p_extract_vector of an un-killed tuple in a new VGPR + v_mov.
++ * Pseudo-op only: no new op form, no encoder / hazard / wait / register-rule change. Default off = previous code. */
++static void
++viola_split_chain_end(isel_context* ctx, nir_intrinsic_instr* instr)
++{
++   static const bool on = getenv("ACO_VIOLA_SPLITDOT") && atoi(getenv("ACO_VIOLA_SPLITDOT")) > 0;
++   if (!on || instr->def.num_components != 2 || instr->def.bit_size != 32)
++      return;
++   bool other_use = false;
++   nir_foreach_use_including_if (src, &instr->def) {
++      if (nir_src_is_if(src)) {
++         other_use = true;
++         break;
++      }
++      nir_instr* u = nir_src_use_instr(src);
++      if (u->type != nir_instr_type_intrinsic) {
++         other_use = true;
++         break;
++      }
++      nir_intrinsic_instr* ui = nir_instr_as_intrinsic(u);
++      bool dot = ui->intrinsic == nir_intrinsic_dot8x2_i8_viola_amd ||
++                 ui->intrinsic == nir_intrinsic_dot4x2_i8_viola_amd ||
++                 ui->intrinsic == nir_intrinsic_dot4x2t_i8_viola_amd ||
++                 ui->intrinsic == nir_intrinsic_dot4x2t_hi_i8_viola_amd;
++      if (!dot || src != &ui->src[0]) {
++         other_use = true;
++         break;
++      }
++   }
++   if (other_use)
++      emit_split_vector(ctx, get_ssa_temp(ctx, &instr->def), 2);
++}
++
+ void
+ visit_dot8x2_i8_viola(isel_context* ctx, nir_intrinsic_instr* instr)
+ {
+@@ -3780,6 +3817,7 @@
+    dot->operands[5] = Operand::c32(weights.second);
+    dot->definitions[0] = Definition(get_ssa_temp(ctx, &instr->def));
+    ctx->block->instructions.emplace_back(std::move(dot));
++   viola_split_chain_end(ctx, instr);
+ }
+ 
+ void
+@@ -3801,6 +3839,7 @@
+    dot->operands[3] = Operand(weights);
+    dot->definitions[0] = Definition(get_ssa_temp(ctx, &instr->def));
+    ctx->block->instructions.emplace_back(std::move(dot));
++   viola_split_chain_end(ctx, instr);
+ }
+ 
+ void
+@@ -3823,6 +3862,7 @@
+    dot->operands[4] = Operand::c32(nir_intrinsic_base(instr) | (hi << 8));
+    dot->definitions[0] = Definition(get_ssa_temp(ctx, &instr->def));
+    ctx->block->instructions.emplace_back(std::move(dot));
++   viola_split_chain_end(ctx, instr);
+ }
+ 
+ void
+--- a/src/amd/compiler/aco_scheduler.cpp
++++ b/src/amd/compiler/aco_scheduler.cpp
+@@ -1042,6 +1042,15 @@
+          ctx.last_SMEM_stall++;
+    }
+ 
++   /* obl1vn (2026-11-26, H318, GPL-3.0): env ACO_VIOLA_VMEM_NOUP=1 skips the upwards phase below (moving later
++    * independent instructions above the first use of this VMEM load). The viola ops then keep the pass's NIR order
++    * (W-block-major: each W SGPR block feeds its ops back to back and is freed early), so schedule_SMEM can hoist the
++    * next s_buffer_load further. Instruction placement only: no op form, encoder, hazard, wait or register-rule change.
++    * Default off = previous code. */
++   static const bool viola_vmem_noup = getenv("ACO_VIOLA_VMEM_NOUP") && atoi(getenv("ACO_VIOLA_VMEM_NOUP")) > 0;
++   if (viola_vmem_noup)
++      return;
++
+    /* find the first instruction depending on current or find another VMEM */
+    UpwardsCursor up_cursor = ctx.mv.upwards_init(idx + 1, true);
+ 
+--- a/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
++++ b/src/amd/vulkan/nir/radv_nir_opt_viola_int8_dot.c
+@@ -640,6 +640,7 @@
+                pair[t * num_triples + p] = swap_hi(b, nir_vec2(b, acc[t * count + ta[p]], acc[t * count + tb[p]]));
+          }
+ 
++         const bool lohi = debug_get_bool_option("RADV_VIOLA_ML_LOHI", false); /* obl1vn (H318) */
+          for (unsigned s = 0; s < num_terms; s += 3) {
+             nir_def *x0[MAX_TWINS], *x1[MAX_TWINS], *x2[MAX_TWINS];
+             for (unsigned t = 0; t < num_twins; t++) {
+@@ -647,6 +648,29 @@
+                x1[t] = nir_mov_scalar(b, chains[t * count]->terms[s + 1].x);
+                x2[t] = nir_mov_scalar(b, chains[t * count]->terms[s + 2].x);
+             }
++            /* obl1vn (2026-11-26, H318, GPL-3.0): RADV_VIOLA_ML_LOHI=1 emits, per pair p, the lo ops of all twins and
++             * then the hi ops of all twins (default: all lo ops, then all hi ops). Every pair keeps its own op
++             * sequence (lo s, hi s, lo s+3, ...) = same values; only the interleave across pairs changes, so a W
++             * SGPR block is last read soon after its first read. Same op forms and operands. Default off. */
++            if (lohi) {
++               for (unsigned p = 0; p < num_triples; p++) {
++                  nir_scalar w = reload(ctx, chains[ta[p]]->terms[s].w);
++                  for (unsigned t = 0; t < num_twins; t++) {
++                     nir_def **q = &pair[t * num_triples + p];
++                     *q = nir_dot4x2t_i8_viola_amd(b, *q, x0[t], x1[t], w.def, .base = w.comp);
++                     ctx->stats.ops++;
++                     ctx->stats.ops12++;
++                  }
++                  nir_scalar wh = reload(ctx, chains[tb[p]]->terms[s + 2].w);
++                  for (unsigned t = 0; t < num_twins; t++) {
++                     nir_def **q = &pair[t * num_triples + p];
++                     *q = nir_dot4x2t_hi_i8_viola_amd(b, *q, x2[t], x1[t], wh.def, .base = wh.comp);
++                     ctx->stats.ops++;
++                     ctx->stats.ops12++;
++                  }
++               }
++               continue;
++            }
+             for (unsigned p = 0; p < num_triples; p++) {
+                nir_scalar w = reload(ctx, chains[ta[p]]->terms[s].w);
+                for (unsigned t = 0; t < num_twins; t++) {
+--- a/src/amd/compiler/aco_scheduler_ilp.cpp
++++ b/src/amd/compiler/aco_scheduler_ilp.cpp
+@@ -9,6 +9,7 @@
+ #include "util/bitset.h"
+ #include "util/macros.h"
+ 
++#include <cstdlib>
+ #include <limits>
+ 
+ /*
+@@ -24,8 +25,20 @@
+ namespace aco {
+ namespace {
+ 
+-constexpr unsigned num_nodes = 16;
+-using mask_t = uint16_t;
++/* obl1vn (2026-11-26, H320, GPL-3.0): slots raised 16 -> 32 (mask_t 32 bit) so that the opt-in env ACO_VIOLA_ILP_WIN=n
++ * (1..32, default 16 = old behaviour) can widen the look-ahead window; empty slots are never selected. */
++constexpr unsigned num_nodes = 32;
++using mask_t = uint32_t;
++
++static unsigned
++viola_ilp_env(const char* name, unsigned def, unsigned lo, unsigned hi)
++{
++   const char* e = getenv(name);
++   if (!e)
++      return def;
++   int v = atoi(e);
++   return v < (int)lo ? lo : v > (int)hi ? hi : (unsigned)v;
++}
+ static_assert(std::numeric_limits<mask_t>::digits >= num_nodes);
+ 
+ struct VOPDInfo {
+@@ -54,8 +67,8 @@
+ 
+ struct RegisterInfo {
+    mask_t read_mask; /* bitmask of nodes which have to be scheduled before the next write. */
+-   uint16_t latency : 11; /* estimated outstanding latency of last register write outside the DAG. */
+-   uint16_t direct_dependency : 4;     /* node that has to be scheduled before any other access. */
++   uint16_t latency : 10; /* estimated outstanding latency of last register write outside the DAG. (obl1vn H320: 11 -> 10 bits, max used 320) */
++   uint16_t direct_dependency : 5;     /* node that has to be scheduled before any other access. (obl1vn H320: 4 -> 5 bits for 32 slots) */
+    uint16_t has_direct_dependency : 1; /* whether there is an unscheduled direct dependency. */
+ };
+ 
+@@ -490,7 +503,9 @@
+        * about 5 cycles, and other waves don't fill the gap. The pre-RA scheduler groups each
+        * chain's ops together when it moves loads, so interleave them again here.
+        */
+-      cycle_info.latency = 5;
++      /* obl1vn (H320): opt-in env ACO_VIOLA_ILP_LAT=n (1..64, default 5). */
++      static const unsigned viola_lat = viola_ilp_env("ACO_VIOLA_ILP_LAT", 5, 1, 64);
++      cycle_info.latency = viola_lat;
+    }
+ 
+    return cycle_info;
+@@ -622,7 +637,9 @@
+     * only be waited for all at once: a load moved above an op that uses an older load makes the op
+     * wait for the new load too.
+     */
+-   if (is_memory_instr(instr))
++   /* obl1vn (H320): opt-in env ACO_VIOLA_ILP_VMEMFREE=1 applies this rule to non-VMEM memory instructions only. */
++   static const bool viola_vmemfree = viola_ilp_env("ACO_VIOLA_ILP_VMEMFREE", 0, 0, 1);
++   if (is_memory_instr(instr) && !(viola_vmemfree && instr->isVMEM()))
+       write_dep_mask |= ctx.viola_dot_mask & ctx.active_mask;
+    ctx.viola_dot_mask = (ctx.viola_dot_mask & ~mask) | (is_viola_dot(instr) ? mask : 0);
+ 
+@@ -979,7 +996,8 @@
+ do_schedule(SchedILPContext& ctx, It& insert_it, It& remove_it, It instructions_begin,
+             It instructions_end)
+ {
+-   for (unsigned i = 0; i < num_nodes; i++) {
++   static const unsigned viola_win = viola_ilp_env("ACO_VIOLA_ILP_WIN", 16, 1, num_nodes); /* obl1vn (H320) */
++   for (unsigned i = 0; i < viola_win; i++) {
+       if (remove_it == instructions_end)
+          break;
+ 
+--- a/src/amd/compiler/aco_scheduler_ilp.cpp
++++ b/src/amd/compiler/aco_scheduler_ilp.cpp
+@@ -760,6 +760,13 @@
+    if (!is_memory_instr(entry.instr))
+       return dependencies;
+ 
++   /* obl1vn (2026-11-26, H321, GPL-3.0): opt-in env ACO_VIOLA_ILP_NOVCL=1: the candidate set of a VMEM load is its own
++    * dependencies only (no open-clause / following-clause merge), so a wider ILP window (ACO_VIOLA_ILP_WIN) can't delay
++    * earlier X loads until a later load of the same clause is ready. Scheduling heuristic only: dependency masks unchanged. */
++   static const bool viola_novcl = viola_ilp_env("ACO_VIOLA_ILP_NOVCL", 0, 0, 1);
++   if (viola_novcl && entry.instr->isVMEM())
++      return dependencies;
++
+    /* If this is potentially an "open" clause, meaning that the clause might
+     * consist of instruction not yet added to the DAG, consider all previous
+     * instructions as dependencies. This prevents splitting of larger, already
+@@ -777,6 +784,62 @@
+    return dependencies;
+ }
+ 
++/* obl1vn (2026-11-26, H321, GPL-3.0): opt-in env ACO_VIOLA_ILP_FILL=1. When the best candidate before the next
++ * non-reorderable (memory) instruction would stall (wait_cycles > 0), pick instead a ready int8 matrix op from later in
++ * the window with fewer wait cycles, if moving it above all pending memory instructions is legal: every active
++ * non-reorderable node must be a non-volatile load with definitions, and the op's definitions and operands must not
++ * overlap any register (operand or definition) of those loads (no WAR / WAW / RAW across them). Memory instructions keep
++ * their order. Scheduling heuristic only. */
++static unsigned
++viola_fill_pick(const SchedILPContext& ctx, unsigned idx, int32_t wait_cycles)
++{
++   const mask_t nr = ctx.non_reorder_mask & ctx.active_mask;
++   BITSET_DECLARE(busy, 512);
++   BITSET_ZERO(busy);
++   u_foreach_bit (i, nr) {
++      const Instruction* m = ctx.nodes[i].instr;
++      if (!is_memory_instr(m) || m->definitions.empty() || (get_sync_info(m).semantics & semantic_volatile))
++         return idx;
++      for (const Operand& op : m->operands) {
++         if (op.isConstant() || op.isUndefined())
++            continue;
++         const unsigned r = op.physReg().reg();
++         for (unsigned k = 0; k < op.size() && r + k < 512; k++)
++            BITSET_SET(busy, r + k);
++      }
++      for (const Definition& d : m->definitions) {
++         const unsigned r = d.physReg().reg();
++         for (unsigned k = 0; k < d.size() && r + k < 512; k++)
++            BITSET_SET(busy, r + k);
++      }
++   }
++   unsigned best = idx;
++   int32_t best_wait = wait_cycles;
++   u_foreach_bit (i, ctx.active_mask & ~nr) {
++      const InstrInfo& c = ctx.nodes[i];
++      if (c.dependency_mask || !is_viola_dot(c.instr) || c.wait_cycles >= best_wait)
++         continue;
++      bool ok = true;
++      for (const Operand& op : c.instr->operands) {
++         if (op.isConstant() || op.isUndefined())
++            continue;
++         const unsigned r = op.physReg().reg();
++         for (unsigned k = 0; k < op.size(); k++)
++            ok &= r + k < 512 && !BITSET_TEST(busy, r + k);
++      }
++      for (const Definition& d : c.instr->definitions) {
++         const unsigned r = d.physReg().reg();
++         for (unsigned k = 0; k < d.size(); k++)
++            ok &= r + k < 512 && !BITSET_TEST(busy, r + k);
++      }
++      if (ok) {
++         best = i;
++         best_wait = c.wait_cycles;
++      }
++   }
++   return best;
++}
++
+ /**
+  * Returns the index of the next instruction to be selected.
+  */
+@@ -822,8 +885,12 @@
+       }
+    }
+ 
+-   if (idx != -1u)
++   if (idx != -1u) {
++      static const bool viola_fill = viola_ilp_env("ACO_VIOLA_ILP_FILL", 0, 0, 1); /* obl1vn (H321) */
++      if (viola_fill && wait_cycles > 0 && ctx.next_non_reorderable != UINT8_MAX)
++         idx = viola_fill_pick(ctx, idx, wait_cycles);
+       return idx;
++   }
+ 
+    /* Select the next non-reorderable instruction. (it must have no dependencies) */
+    assert(ctx.next_non_reorderable != UINT8_MAX);

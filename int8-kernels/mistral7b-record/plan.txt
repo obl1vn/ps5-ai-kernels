@@ -1,0 +1,631 @@
+# Run plan for 6,676 tok/s (version 44): 4,096 tokens, 32 layers, one GPU submit. run.sh fills in the folders.
+buf RS - 405798912
+buf DUM @DATA@/dummy.bin 0
+buf TAB @DATA@/rope.bin 2117632
+buf QA3 - 18493440
+buf QM3 - 18493440
+buf QO3 - 17965056
+buf QD3 - 62877696
+buf YQKV - 101449728
+buf QQ - 17436672
+buf KVU - 9043968
+buf YA - 236716032
+buf GAM_0 @DATA@/l0/gam1.bin 0
+buf GAM2_0 @DATA@/l0/gam2.bin 0
+buf WQKV3_0 @DATA@/l0/wqkv.bin 0
+buf WO3_0 @DATA@/l0/wo.bin 0
+buf WGU3_0 @DATA@/l0/wgu.bin 0
+buf WDN3_0 @DATA@/l0/wdn9.bin 0
+buf GAM_1 @DATA@/l1/gam1.bin 0
+buf GAM2_1 @DATA@/l1/gam2.bin 0
+buf WQKV3_1 @DATA@/l1/wqkv.bin 0
+buf WO3_1 @DATA@/l1/wo.bin 0
+buf WGU3_1 @DATA@/l1/wgu.bin 0
+buf WDN3_1 @DATA@/l1/wdn9.bin 0
+buf GAM_2 @DATA@/l2/gam1.bin 0
+buf GAM2_2 @DATA@/l2/gam2.bin 0
+buf WQKV3_2 @DATA@/l2/wqkv.bin 0
+buf WO3_2 @DATA@/l2/wo.bin 0
+buf WGU3_2 @DATA@/l2/wgu.bin 0
+buf WDN3_2 @DATA@/l2/wdn9.bin 0
+buf GAM_3 @DATA@/l3/gam1.bin 0
+buf GAM2_3 @DATA@/l3/gam2.bin 0
+buf WQKV3_3 @DATA@/l3/wqkv.bin 0
+buf WO3_3 @DATA@/l3/wo.bin 0
+buf WGU3_3 @DATA@/l3/wgu.bin 0
+buf WDN3_3 @DATA@/l3/wdn9.bin 0
+buf GAM_4 @DATA@/l4/gam1.bin 0
+buf GAM2_4 @DATA@/l4/gam2.bin 0
+buf WQKV3_4 @DATA@/l4/wqkv.bin 0
+buf WO3_4 @DATA@/l4/wo.bin 0
+buf WGU3_4 @DATA@/l4/wgu.bin 0
+buf WDN3_4 @DATA@/l4/wdn9.bin 0
+buf GAM_5 @DATA@/l5/gam1.bin 0
+buf GAM2_5 @DATA@/l5/gam2.bin 0
+buf WQKV3_5 @DATA@/l5/wqkv.bin 0
+buf WO3_5 @DATA@/l5/wo.bin 0
+buf WGU3_5 @DATA@/l5/wgu.bin 0
+buf WDN3_5 @DATA@/l5/wdn9.bin 0
+buf GAM_6 @DATA@/l6/gam1.bin 0
+buf GAM2_6 @DATA@/l6/gam2.bin 0
+buf WQKV3_6 @DATA@/l6/wqkv.bin 0
+buf WO3_6 @DATA@/l6/wo.bin 0
+buf WGU3_6 @DATA@/l6/wgu.bin 0
+buf WDN3_6 @DATA@/l6/wdn9.bin 0
+buf GAM_7 @DATA@/l7/gam1.bin 0
+buf GAM2_7 @DATA@/l7/gam2.bin 0
+buf WQKV3_7 @DATA@/l7/wqkv.bin 0
+buf WO3_7 @DATA@/l7/wo.bin 0
+buf WGU3_7 @DATA@/l7/wgu.bin 0
+buf WDN3_7 @DATA@/l7/wdn9.bin 0
+buf GAM_8 @DATA@/l8/gam1.bin 0
+buf GAM2_8 @DATA@/l8/gam2.bin 0
+buf WQKV3_8 @DATA@/l8/wqkv.bin 0
+buf WO3_8 @DATA@/l8/wo.bin 0
+buf WGU3_8 @DATA@/l8/wgu.bin 0
+buf WDN3_8 @DATA@/l8/wdn9.bin 0
+buf GAM_9 @DATA@/l9/gam1.bin 0
+buf GAM2_9 @DATA@/l9/gam2.bin 0
+buf WQKV3_9 @DATA@/l9/wqkv.bin 0
+buf WO3_9 @DATA@/l9/wo.bin 0
+buf WGU3_9 @DATA@/l9/wgu.bin 0
+buf WDN3_9 @DATA@/l9/wdn9.bin 0
+buf GAM_10 @DATA@/l10/gam1.bin 0
+buf GAM2_10 @DATA@/l10/gam2.bin 0
+buf WQKV3_10 @DATA@/l10/wqkv.bin 0
+buf WO3_10 @DATA@/l10/wo.bin 0
+buf WGU3_10 @DATA@/l10/wgu.bin 0
+buf WDN3_10 @DATA@/l10/wdn9.bin 0
+buf GAM_11 @DATA@/l11/gam1.bin 0
+buf GAM2_11 @DATA@/l11/gam2.bin 0
+buf WQKV3_11 @DATA@/l11/wqkv.bin 0
+buf WO3_11 @DATA@/l11/wo.bin 0
+buf WGU3_11 @DATA@/l11/wgu.bin 0
+buf WDN3_11 @DATA@/l11/wdn9.bin 0
+buf GAM_12 @DATA@/l12/gam1.bin 0
+buf GAM2_12 @DATA@/l12/gam2.bin 0
+buf WQKV3_12 @DATA@/l12/wqkv.bin 0
+buf WO3_12 @DATA@/l12/wo.bin 0
+buf WGU3_12 @DATA@/l12/wgu.bin 0
+buf WDN3_12 @DATA@/l12/wdn9.bin 0
+buf GAM_13 @DATA@/l13/gam1.bin 0
+buf GAM2_13 @DATA@/l13/gam2.bin 0
+buf WQKV3_13 @DATA@/l13/wqkv.bin 0
+buf WO3_13 @DATA@/l13/wo.bin 0
+buf WGU3_13 @DATA@/l13/wgu.bin 0
+buf WDN3_13 @DATA@/l13/wdn9.bin 0
+buf GAM_14 @DATA@/l14/gam1.bin 0
+buf GAM2_14 @DATA@/l14/gam2.bin 0
+buf WQKV3_14 @DATA@/l14/wqkv.bin 0
+buf WO3_14 @DATA@/l14/wo.bin 0
+buf WGU3_14 @DATA@/l14/wgu.bin 0
+buf WDN3_14 @DATA@/l14/wdn9.bin 0
+buf GAM_15 @DATA@/l15/gam1.bin 0
+buf GAM2_15 @DATA@/l15/gam2.bin 0
+buf WQKV3_15 @DATA@/l15/wqkv.bin 0
+buf WO3_15 @DATA@/l15/wo.bin 0
+buf WGU3_15 @DATA@/l15/wgu.bin 0
+buf WDN3_15 @DATA@/l15/wdn9.bin 0
+buf GAM_16 @DATA@/l16/gam1.bin 0
+buf GAM2_16 @DATA@/l16/gam2.bin 0
+buf WQKV3_16 @DATA@/l16/wqkv.bin 0
+buf WO3_16 @DATA@/l16/wo.bin 0
+buf WGU3_16 @DATA@/l16/wgu.bin 0
+buf WDN3_16 @DATA@/l16/wdn9.bin 0
+buf GAM_17 @DATA@/l17/gam1.bin 0
+buf GAM2_17 @DATA@/l17/gam2.bin 0
+buf WQKV3_17 @DATA@/l17/wqkv.bin 0
+buf WO3_17 @DATA@/l17/wo.bin 0
+buf WGU3_17 @DATA@/l17/wgu.bin 0
+buf WDN3_17 @DATA@/l17/wdn9.bin 0
+buf GAM_18 @DATA@/l18/gam1.bin 0
+buf GAM2_18 @DATA@/l18/gam2.bin 0
+buf WQKV3_18 @DATA@/l18/wqkv.bin 0
+buf WO3_18 @DATA@/l18/wo.bin 0
+buf WGU3_18 @DATA@/l18/wgu.bin 0
+buf WDN3_18 @DATA@/l18/wdn9.bin 0
+buf GAM_19 @DATA@/l19/gam1.bin 0
+buf GAM2_19 @DATA@/l19/gam2.bin 0
+bufh WQKV3_19 @DATA@/l19/wqkv.bin 0
+bufh WO3_19 @DATA@/l19/wo.bin 0
+bufh WGU3_19 @DATA@/l19/wgu.bin 0
+bufh WDN3_19 @DATA@/l19/wdn9.bin 0
+buf GAM_20 @DATA@/l20/gam1.bin 0
+buf GAM2_20 @DATA@/l20/gam2.bin 0
+bufh WQKV3_20 @DATA@/l20/wqkv.bin 0
+bufh WO3_20 @DATA@/l20/wo.bin 0
+bufh WGU3_20 @DATA@/l20/wgu.bin 0
+bufh WDN3_20 @DATA@/l20/wdn9.bin 0
+buf GAM_21 @DATA@/l21/gam1.bin 0
+buf GAM2_21 @DATA@/l21/gam2.bin 0
+bufh WQKV3_21 @DATA@/l21/wqkv.bin 0
+bufh WO3_21 @DATA@/l21/wo.bin 0
+bufh WGU3_21 @DATA@/l21/wgu.bin 0
+bufh WDN3_21 @DATA@/l21/wdn9.bin 0
+buf GAM_22 @DATA@/l22/gam1.bin 0
+buf GAM2_22 @DATA@/l22/gam2.bin 0
+bufh WQKV3_22 @DATA@/l22/wqkv.bin 0
+bufh WO3_22 @DATA@/l22/wo.bin 0
+bufh WGU3_22 @DATA@/l22/wgu.bin 0
+bufh WDN3_22 @DATA@/l22/wdn9.bin 0
+buf GAM_23 @DATA@/l23/gam1.bin 0
+buf GAM2_23 @DATA@/l23/gam2.bin 0
+bufh WQKV3_23 @DATA@/l23/wqkv.bin 0
+bufh WO3_23 @DATA@/l23/wo.bin 0
+bufh WGU3_23 @DATA@/l23/wgu.bin 0
+bufh WDN3_23 @DATA@/l23/wdn9.bin 0
+buf GAM_24 @DATA@/l24/gam1.bin 0
+buf GAM2_24 @DATA@/l24/gam2.bin 0
+bufh WQKV3_24 @DATA@/l24/wqkv.bin 0
+bufh WO3_24 @DATA@/l24/wo.bin 0
+bufh WGU3_24 @DATA@/l24/wgu.bin 0
+bufh WDN3_24 @DATA@/l24/wdn9.bin 0
+buf GAM_25 @DATA@/l25/gam1.bin 0
+buf GAM2_25 @DATA@/l25/gam2.bin 0
+bufh WQKV3_25 @DATA@/l25/wqkv.bin 0
+bufh WO3_25 @DATA@/l25/wo.bin 0
+bufh WGU3_25 @DATA@/l25/wgu.bin 0
+bufh WDN3_25 @DATA@/l25/wdn9.bin 0
+buf GAM_26 @DATA@/l26/gam1.bin 0
+buf GAM2_26 @DATA@/l26/gam2.bin 0
+bufh WQKV3_26 @DATA@/l26/wqkv.bin 0
+bufh WO3_26 @DATA@/l26/wo.bin 0
+bufh WGU3_26 @DATA@/l26/wgu.bin 0
+bufh WDN3_26 @DATA@/l26/wdn9.bin 0
+buf GAM_27 @DATA@/l27/gam1.bin 0
+buf GAM2_27 @DATA@/l27/gam2.bin 0
+bufh WQKV3_27 @DATA@/l27/wqkv.bin 0
+bufh WO3_27 @DATA@/l27/wo.bin 0
+bufh WGU3_27 @DATA@/l27/wgu.bin 0
+bufh WDN3_27 @DATA@/l27/wdn9.bin 0
+buf GAM_28 @DATA@/l28/gam1.bin 0
+buf GAM2_28 @DATA@/l28/gam2.bin 0
+bufh WQKV3_28 @DATA@/l28/wqkv.bin 0
+bufh WO3_28 @DATA@/l28/wo.bin 0
+bufh WGU3_28 @DATA@/l28/wgu.bin 0
+bufh WDN3_28 @DATA@/l28/wdn9.bin 0
+buf GAM_29 @DATA@/l29/gam1.bin 0
+buf GAM2_29 @DATA@/l29/gam2.bin 0
+bufh WQKV3_29 @DATA@/l29/wqkv.bin 0
+bufh WO3_29 @DATA@/l29/wo.bin 0
+bufh WGU3_29 @DATA@/l29/wgu.bin 0
+bufh WDN3_29 @DATA@/l29/wdn9.bin 0
+buf GAM_30 @DATA@/l30/gam1.bin 0
+buf GAM2_30 @DATA@/l30/gam2.bin 0
+bufh WQKV3_30 @DATA@/l30/wqkv.bin 0
+bufh WO3_30 @DATA@/l30/wo.bin 0
+bufh WGU3_30 @DATA@/l30/wgu.bin 0
+bufh WDN3_30 @DATA@/l30/wdn9.bin 0
+buf GAM_31 @DATA@/l31/gam1.bin 0
+buf GAM2_31 @DATA@/l31/gam2.bin 0
+bufh WQKV3_31 @DATA@/l31/wqkv.bin 0
+bufh WO3_31 @DATA@/l31/wo.bin 0
+bufh WGU3_31 @DATA@/l31/wgu.bin 0
+bufh WDN3_31 @DATA@/l31/wdn9.bin 0
+buf EMB @DATA@/emb16.bin 0
+buf TOK @DATA@/tokens.bin 0
+buf GOUT @DATA@/gout.bin 0
+buf WOUT @DATA@/wout16t.bin 0
+buf XF - 16384
+buf LOGITS - 131072
+disp emb @SPV@/embedding.spv 132096 EMB TOK RS
+disp n10 @SPV@/quant_norm.spv 2064 RS GAM_0 QA3
+disp r10 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv0 @SPV@/qkv.spv 768 QA3 WQKV3_0 YQKV
+disp qq0 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean0 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv0 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn0 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o0 @SPV@/attn_out.spv 512 QO3 WO3_0 RS
+disp n20 @SPV@/quant_norm.spv 2064 RS GAM2_0 QM3
+disp r20 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu0 @SPV@/gate_up.spv 3584 QM3 WGU3_0 YA
+disp q140 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down0 @SPV@/down.spv 2048 QD3 WDN3_0 RS@135266304
+disp rn1 @SPV@/reduce_quant_norm.spv 2064 RS GAM_1 QA3
+disp r11 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv1 @SPV@/qkv.spv 768 QA3 WQKV3_1 YQKV
+disp qq1 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean1 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv1 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn1 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o1 @SPV@/attn_out.spv 512 QO3 WO3_1 RS
+disp n21 @SPV@/quant_norm.spv 2064 RS GAM2_1 QM3
+disp r21 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu1 @SPV@/gate_up.spv 3584 QM3 WGU3_1 YA
+disp q141 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down1 @SPV@/down.spv 2048 QD3 WDN3_1 RS@135266304
+disp rn2 @SPV@/reduce_quant_norm.spv 2064 RS GAM_2 QA3
+disp r12 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv2 @SPV@/qkv.spv 768 QA3 WQKV3_2 YQKV
+disp qq2 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean2 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv2 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn2 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o2 @SPV@/attn_out.spv 512 QO3 WO3_2 RS
+disp n22 @SPV@/quant_norm.spv 2064 RS GAM2_2 QM3
+disp r22 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu2 @SPV@/gate_up.spv 3584 QM3 WGU3_2 YA
+disp q142 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down2 @SPV@/down.spv 2048 QD3 WDN3_2 RS@135266304
+disp rn3 @SPV@/reduce_quant_norm.spv 2064 RS GAM_3 QA3
+disp r13 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv3 @SPV@/qkv.spv 768 QA3 WQKV3_3 YQKV
+disp qq3 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean3 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv3 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn3 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o3 @SPV@/attn_out.spv 512 QO3 WO3_3 RS
+disp n23 @SPV@/quant_norm.spv 2064 RS GAM2_3 QM3
+disp r23 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu3 @SPV@/gate_up.spv 3584 QM3 WGU3_3 YA
+disp q143 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down3 @SPV@/down.spv 2048 QD3 WDN3_3 RS@135266304
+disp rn4 @SPV@/reduce_quant_norm.spv 2064 RS GAM_4 QA3
+disp r14 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv4 @SPV@/qkv.spv 768 QA3 WQKV3_4 YQKV
+disp qq4 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean4 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv4 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn4 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o4 @SPV@/attn_out.spv 512 QO3 WO3_4 RS
+disp n24 @SPV@/quant_norm.spv 2064 RS GAM2_4 QM3
+disp r24 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu4 @SPV@/gate_up.spv 3584 QM3 WGU3_4 YA
+disp q144 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down4 @SPV@/down.spv 2048 QD3 WDN3_4 RS@135266304
+disp rn5 @SPV@/reduce_quant_norm.spv 2064 RS GAM_5 QA3
+disp r15 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv5 @SPV@/qkv.spv 768 QA3 WQKV3_5 YQKV
+disp qq5 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean5 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv5 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn5 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o5 @SPV@/attn_out.spv 512 QO3 WO3_5 RS
+disp n25 @SPV@/quant_norm.spv 2064 RS GAM2_5 QM3
+disp r25 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu5 @SPV@/gate_up.spv 3584 QM3 WGU3_5 YA
+disp q145 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down5 @SPV@/down.spv 2048 QD3 WDN3_5 RS@135266304
+disp rn6 @SPV@/reduce_quant_norm.spv 2064 RS GAM_6 QA3
+disp r16 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv6 @SPV@/qkv.spv 768 QA3 WQKV3_6 YQKV
+disp qq6 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean6 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv6 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn6 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o6 @SPV@/attn_out.spv 512 QO3 WO3_6 RS
+disp n26 @SPV@/quant_norm.spv 2064 RS GAM2_6 QM3
+disp r26 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu6 @SPV@/gate_up.spv 3584 QM3 WGU3_6 YA
+disp q146 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down6 @SPV@/down.spv 2048 QD3 WDN3_6 RS@135266304
+disp rn7 @SPV@/reduce_quant_norm.spv 2064 RS GAM_7 QA3
+disp r17 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv7 @SPV@/qkv.spv 768 QA3 WQKV3_7 YQKV
+disp qq7 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean7 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv7 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn7 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o7 @SPV@/attn_out.spv 512 QO3 WO3_7 RS
+disp n27 @SPV@/quant_norm.spv 2064 RS GAM2_7 QM3
+disp r27 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu7 @SPV@/gate_up.spv 3584 QM3 WGU3_7 YA
+disp q147 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down7 @SPV@/down.spv 2048 QD3 WDN3_7 RS@135266304
+disp rn8 @SPV@/reduce_quant_norm.spv 2064 RS GAM_8 QA3
+disp r18 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv8 @SPV@/qkv.spv 768 QA3 WQKV3_8 YQKV
+disp qq8 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean8 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv8 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn8 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o8 @SPV@/attn_out.spv 512 QO3 WO3_8 RS
+disp n28 @SPV@/quant_norm.spv 2064 RS GAM2_8 QM3
+disp r28 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu8 @SPV@/gate_up.spv 3584 QM3 WGU3_8 YA
+disp q148 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down8 @SPV@/down.spv 2048 QD3 WDN3_8 RS@135266304
+disp rn9 @SPV@/reduce_quant_norm.spv 2064 RS GAM_9 QA3
+disp r19 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv9 @SPV@/qkv.spv 768 QA3 WQKV3_9 YQKV
+disp qq9 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean9 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv9 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn9 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o9 @SPV@/attn_out.spv 512 QO3 WO3_9 RS
+disp n29 @SPV@/quant_norm.spv 2064 RS GAM2_9 QM3
+disp r29 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu9 @SPV@/gate_up.spv 3584 QM3 WGU3_9 YA
+disp q149 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down9 @SPV@/down.spv 2048 QD3 WDN3_9 RS@135266304
+disp rn10 @SPV@/reduce_quant_norm.spv 2064 RS GAM_10 QA3
+disp r110 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv10 @SPV@/qkv.spv 768 QA3 WQKV3_10 YQKV
+disp qq10 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean10 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv10 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn10 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o10 @SPV@/attn_out.spv 512 QO3 WO3_10 RS
+disp n210 @SPV@/quant_norm.spv 2064 RS GAM2_10 QM3
+disp r210 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu10 @SPV@/gate_up.spv 3584 QM3 WGU3_10 YA
+disp q1410 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down10 @SPV@/down.spv 2048 QD3 WDN3_10 RS@135266304
+disp rn11 @SPV@/reduce_quant_norm.spv 2064 RS GAM_11 QA3
+disp r111 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv11 @SPV@/qkv.spv 768 QA3 WQKV3_11 YQKV
+disp qq11 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean11 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv11 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn11 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o11 @SPV@/attn_out.spv 512 QO3 WO3_11 RS
+disp n211 @SPV@/quant_norm.spv 2064 RS GAM2_11 QM3
+disp r211 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu11 @SPV@/gate_up.spv 3584 QM3 WGU3_11 YA
+disp q1411 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down11 @SPV@/down.spv 2048 QD3 WDN3_11 RS@135266304
+disp rn12 @SPV@/reduce_quant_norm.spv 2064 RS GAM_12 QA3
+disp r112 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv12 @SPV@/qkv.spv 768 QA3 WQKV3_12 YQKV
+disp qq12 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean12 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv12 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn12 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o12 @SPV@/attn_out.spv 512 QO3 WO3_12 RS
+disp n212 @SPV@/quant_norm.spv 2064 RS GAM2_12 QM3
+disp r212 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu12 @SPV@/gate_up.spv 3584 QM3 WGU3_12 YA
+disp q1412 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down12 @SPV@/down.spv 2048 QD3 WDN3_12 RS@135266304
+disp rn13 @SPV@/reduce_quant_norm.spv 2064 RS GAM_13 QA3
+disp r113 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv13 @SPV@/qkv.spv 768 QA3 WQKV3_13 YQKV
+disp qq13 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean13 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv13 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn13 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o13 @SPV@/attn_out.spv 512 QO3 WO3_13 RS
+disp n213 @SPV@/quant_norm.spv 2064 RS GAM2_13 QM3
+disp r213 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu13 @SPV@/gate_up.spv 3584 QM3 WGU3_13 YA
+disp q1413 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down13 @SPV@/down.spv 2048 QD3 WDN3_13 RS@135266304
+disp rn14 @SPV@/reduce_quant_norm.spv 2064 RS GAM_14 QA3
+disp r114 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv14 @SPV@/qkv.spv 768 QA3 WQKV3_14 YQKV
+disp qq14 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean14 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv14 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn14 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o14 @SPV@/attn_out.spv 512 QO3 WO3_14 RS
+disp n214 @SPV@/quant_norm.spv 2064 RS GAM2_14 QM3
+disp r214 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu14 @SPV@/gate_up.spv 3584 QM3 WGU3_14 YA
+disp q1414 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down14 @SPV@/down.spv 2048 QD3 WDN3_14 RS@135266304
+disp rn15 @SPV@/reduce_quant_norm.spv 2064 RS GAM_15 QA3
+disp r115 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv15 @SPV@/qkv.spv 768 QA3 WQKV3_15 YQKV
+disp qq15 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean15 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv15 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn15 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o15 @SPV@/attn_out.spv 512 QO3 WO3_15 RS
+disp n215 @SPV@/quant_norm.spv 2064 RS GAM2_15 QM3
+disp r215 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu15 @SPV@/gate_up.spv 3584 QM3 WGU3_15 YA
+disp q1415 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down15 @SPV@/down.spv 2048 QD3 WDN3_15 RS@135266304
+disp rn16 @SPV@/reduce_quant_norm.spv 2064 RS GAM_16 QA3
+disp r116 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv16 @SPV@/qkv.spv 768 QA3 WQKV3_16 YQKV
+disp qq16 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean16 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv16 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn16 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o16 @SPV@/attn_out.spv 512 QO3 WO3_16 RS
+disp n216 @SPV@/quant_norm.spv 2064 RS GAM2_16 QM3
+disp r216 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu16 @SPV@/gate_up.spv 3584 QM3 WGU3_16 YA
+disp q1416 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down16 @SPV@/down.spv 2048 QD3 WDN3_16 RS@135266304
+disp rn17 @SPV@/reduce_quant_norm.spv 2064 RS GAM_17 QA3
+disp r117 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv17 @SPV@/qkv.spv 768 QA3 WQKV3_17 YQKV
+disp qq17 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean17 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv17 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn17 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o17 @SPV@/attn_out.spv 512 QO3 WO3_17 RS
+disp n217 @SPV@/quant_norm.spv 2064 RS GAM2_17 QM3
+disp r217 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu17 @SPV@/gate_up.spv 3584 QM3 WGU3_17 YA
+disp q1417 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down17 @SPV@/down.spv 2048 QD3 WDN3_17 RS@135266304
+disp rn18 @SPV@/reduce_quant_norm.spv 2064 RS GAM_18 QA3
+disp r118 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv18 @SPV@/qkv.spv 768 QA3 WQKV3_18 YQKV
+disp qq18 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean18 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv18 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn18 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o18 @SPV@/attn_out.spv 512 QO3 WO3_18 RS
+disp n218 @SPV@/quant_norm.spv 2064 RS GAM2_18 QM3
+disp r218 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu18 @SPV@/gate_up.spv 3584 QM3 WGU3_18 YA
+disp q1418 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down18 @SPV@/down.spv 2048 QD3 WDN3_18 RS@135266304
+disp rn19 @SPV@/reduce_quant_norm.spv 2064 RS GAM_19 QA3
+disp r119 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv19 @SPV@/qkv.spv 768 QA3 WQKV3_19 YQKV
+disp qq19 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean19 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv19 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn19 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o19 @SPV@/attn_out.spv 512 QO3 WO3_19 RS
+disp n219 @SPV@/quant_norm.spv 2064 RS GAM2_19 QM3
+disp r219 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu19 @SPV@/gate_up.spv 3584 QM3 WGU3_19 YA
+disp q1419 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down19 @SPV@/down.spv 2048 QD3 WDN3_19 RS@135266304
+disp rn20 @SPV@/reduce_quant_norm.spv 2064 RS GAM_20 QA3
+disp r120 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv20 @SPV@/qkv.spv 768 QA3 WQKV3_20 YQKV
+disp qq20 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean20 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv20 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn20 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o20 @SPV@/attn_out.spv 512 QO3 WO3_20 RS
+disp n220 @SPV@/quant_norm.spv 2064 RS GAM2_20 QM3
+disp r220 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu20 @SPV@/gate_up.spv 3584 QM3 WGU3_20 YA
+disp q1420 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down20 @SPV@/down.spv 2048 QD3 WDN3_20 RS@135266304
+disp rn21 @SPV@/reduce_quant_norm.spv 2064 RS GAM_21 QA3
+disp r121 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv21 @SPV@/qkv.spv 768 QA3 WQKV3_21 YQKV
+disp qq21 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean21 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv21 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn21 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o21 @SPV@/attn_out.spv 512 QO3 WO3_21 RS
+disp n221 @SPV@/quant_norm.spv 2064 RS GAM2_21 QM3
+disp r221 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu21 @SPV@/gate_up.spv 3584 QM3 WGU3_21 YA
+disp q1421 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down21 @SPV@/down.spv 2048 QD3 WDN3_21 RS@135266304
+disp rn22 @SPV@/reduce_quant_norm.spv 2064 RS GAM_22 QA3
+disp r122 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv22 @SPV@/qkv.spv 768 QA3 WQKV3_22 YQKV
+disp qq22 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean22 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv22 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn22 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o22 @SPV@/attn_out.spv 512 QO3 WO3_22 RS
+disp n222 @SPV@/quant_norm.spv 2064 RS GAM2_22 QM3
+disp r222 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu22 @SPV@/gate_up.spv 3584 QM3 WGU3_22 YA
+disp q1422 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down22 @SPV@/down.spv 2048 QD3 WDN3_22 RS@135266304
+disp rn23 @SPV@/reduce_quant_norm.spv 2064 RS GAM_23 QA3
+disp r123 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv23 @SPV@/qkv.spv 768 QA3 WQKV3_23 YQKV
+disp qq23 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean23 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv23 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn23 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o23 @SPV@/attn_out.spv 512 QO3 WO3_23 RS
+disp n223 @SPV@/quant_norm.spv 2064 RS GAM2_23 QM3
+disp r223 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu23 @SPV@/gate_up.spv 3584 QM3 WGU3_23 YA
+disp q1423 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down23 @SPV@/down.spv 2048 QD3 WDN3_23 RS@135266304
+disp rn24 @SPV@/reduce_quant_norm.spv 2064 RS GAM_24 QA3
+disp r124 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv24 @SPV@/qkv.spv 768 QA3 WQKV3_24 YQKV
+disp qq24 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean24 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv24 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn24 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o24 @SPV@/attn_out.spv 512 QO3 WO3_24 RS
+disp n224 @SPV@/quant_norm.spv 2064 RS GAM2_24 QM3
+disp r224 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu24 @SPV@/gate_up.spv 3584 QM3 WGU3_24 YA
+disp q1424 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down24 @SPV@/down.spv 2048 QD3 WDN3_24 RS@135266304
+disp rn25 @SPV@/reduce_quant_norm.spv 2064 RS GAM_25 QA3
+disp r125 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv25 @SPV@/qkv.spv 768 QA3 WQKV3_25 YQKV
+disp qq25 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean25 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv25 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn25 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o25 @SPV@/attn_out.spv 512 QO3 WO3_25 RS
+disp n225 @SPV@/quant_norm.spv 2064 RS GAM2_25 QM3
+disp r225 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu25 @SPV@/gate_up.spv 3584 QM3 WGU3_25 YA
+disp q1425 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down25 @SPV@/down.spv 2048 QD3 WDN3_25 RS@135266304
+disp rn26 @SPV@/reduce_quant_norm.spv 2064 RS GAM_26 QA3
+disp r126 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv26 @SPV@/qkv.spv 768 QA3 WQKV3_26 YQKV
+disp qq26 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean26 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv26 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn26 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o26 @SPV@/attn_out.spv 512 QO3 WO3_26 RS
+disp n226 @SPV@/quant_norm.spv 2064 RS GAM2_26 QM3
+disp r226 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu26 @SPV@/gate_up.spv 3584 QM3 WGU3_26 YA
+disp q1426 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down26 @SPV@/down.spv 2048 QD3 WDN3_26 RS@135266304
+disp rn27 @SPV@/reduce_quant_norm.spv 2064 RS GAM_27 QA3
+disp r127 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv27 @SPV@/qkv.spv 768 QA3 WQKV3_27 YQKV
+disp qq27 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean27 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv27 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn27 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o27 @SPV@/attn_out.spv 512 QO3 WO3_27 RS
+disp n227 @SPV@/quant_norm.spv 2064 RS GAM2_27 QM3
+disp r227 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu27 @SPV@/gate_up.spv 3584 QM3 WGU3_27 YA
+disp q1427 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down27 @SPV@/down.spv 2048 QD3 WDN3_27 RS@135266304
+disp rn28 @SPV@/reduce_quant_norm.spv 2064 RS GAM_28 QA3
+disp r128 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv28 @SPV@/qkv.spv 768 QA3 WQKV3_28 YQKV
+disp qq28 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean28 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv28 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn28 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o28 @SPV@/attn_out.spv 512 QO3 WO3_28 RS
+disp n228 @SPV@/quant_norm.spv 2064 RS GAM2_28 QM3
+disp r228 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu28 @SPV@/gate_up_last4.spv 3584 QM3 WGU3_28 YA
+disp q1428 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down28 @SPV@/down.spv 2048 QD3 WDN3_28 RS@135266304
+disp rn29 @SPV@/reduce_quant_norm.spv 2064 RS GAM_29 QA3
+disp r129 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv29 @SPV@/qkv.spv 768 QA3 WQKV3_29 YQKV
+disp qq29 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean29 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv29 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn29 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o29 @SPV@/attn_out.spv 512 QO3 WO3_29 RS
+disp n229 @SPV@/quant_norm.spv 2064 RS GAM2_29 QM3
+disp r229 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu29 @SPV@/gate_up_last4.spv 3584 QM3 WGU3_29 YA
+disp q1429 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down29 @SPV@/down.spv 2048 QD3 WDN3_29 RS@135266304
+disp rn30 @SPV@/reduce_quant_norm.spv 2064 RS GAM_30 QA3
+disp r130 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv30 @SPV@/qkv.spv 768 QA3 WQKV3_30 YQKV
+disp qq30 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean30 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv30 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn30 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o30 @SPV@/attn_out.spv 512 QO3 WO3_30 RS
+disp n230 @SPV@/quant_norm.spv 2064 RS GAM2_30 QM3
+disp r230 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu30 @SPV@/gate_up_last4.spv 3584 QM3 WGU3_30 YA
+disp q1430 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down30 @SPV@/down.spv 2048 QD3 WDN3_30 RS@135266304
+disp rn31 @SPV@/reduce_quant_norm.spv 2064 RS GAM_31 QA3
+disp r131 @SPV@/quant_edges.spv 65 QA3 DUM DUM
+disp qkv31 @SPV@/qkv.spv 768 QA3 WQKV3_31 YQKV
+disp qq31 @SPV@/q_rope.spv 2064 YQKV TAB QQ
+disp kmean31 @SPV@/k_mean.spv 512 YQKV DUM TAB
+disp kv31 @SPV@/kv_rope.spv 1536 YQKV TAB KVU
+disp attn31 @SPV@/attention.spv 4128 QQ KVU QO3
+disp o31 @SPV@/attn_out.spv 512 QO3 WO3_31 RS
+disp n231 @SPV@/quant_norm.spv 2064 RS GAM2_31 QM3
+disp r231 @SPV@/quant_edges.spv 65 QM3 DUM DUM
+disp gu31 @SPV@/gate_up_last4.spv 3584 QM3 WGU3_31 YA
+disp q1431 @SPV@/quant_down.spv 7224 YA DUM QD3
+disp down31 @SPV@/down.spv 2048 QD3 WDN3_31 RS@135266304
+disp red31 @SPV@/reduce_down.spv 16512 RS DUM RS@135266304
+disp fnorm @SPV@/final_norm.spv 1 RS GOUT XF
+disp lm @SPV@/lm_head.spv 256 WOUT XF LOGITS
+out LOGITS @DATA@/logits.bin

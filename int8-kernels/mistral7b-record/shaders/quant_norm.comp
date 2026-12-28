@@ -1,0 +1,186 @@
+#version 460
+// H300 gen_qpx_v1.py (by obl1vn), agent gemm, GPL-3.0: variant R = 128 values per thread loaded ONCE (registers), partner-group amax via LDS (WG = 32 m x 2 groups), outputs == cases/int1_v1/n/quant.comp
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { float XF[16908288]; };
+layout(std140, binding = 1) uniform B1 { vec4 GAM4[1024]; };
+layout(std430, binding = 2) writeonly buffer B2 { int X3D[4359168]; float SX[132096]; float SSP[132096]; };
+shared float PAM[64];
+void main() {
+    const uint t = gl_LocalInvocationID.x, wg = gl_WorkGroupID.x;
+    const uint mb = wg % 129u, gp = wg / 129u;
+    if (mb >= 128u) return;   // workgroup-uniform (pad rows m >= 4096 are never written, as in cur)
+    const uint m = mb * 32u + (t & 31u), g = gp * 2u + (t >> 5u);
+    const uint base = g * 128u * 4128u + m;
+    float amax = 0.0, ss = 0.0;
+    const float h0 = XF[base + 0u * 4128u]; ss += h0 * h0; const float x0 = h0 * GAM4[g * 32u + 0u][0]; amax = max(amax, abs(x0));
+    const float h1 = XF[base + 1u * 4128u]; ss += h1 * h1; const float x1 = h1 * GAM4[g * 32u + 0u][1]; amax = max(amax, abs(x1));
+    const float h2 = XF[base + 2u * 4128u]; ss += h2 * h2; const float x2 = h2 * GAM4[g * 32u + 0u][2]; amax = max(amax, abs(x2));
+    const float h3 = XF[base + 3u * 4128u]; ss += h3 * h3; const float x3 = h3 * GAM4[g * 32u + 0u][3]; amax = max(amax, abs(x3));
+    const float h4 = XF[base + 4u * 4128u]; ss += h4 * h4; const float x4 = h4 * GAM4[g * 32u + 1u][0]; amax = max(amax, abs(x4));
+    const float h5 = XF[base + 5u * 4128u]; ss += h5 * h5; const float x5 = h5 * GAM4[g * 32u + 1u][1]; amax = max(amax, abs(x5));
+    const float h6 = XF[base + 6u * 4128u]; ss += h6 * h6; const float x6 = h6 * GAM4[g * 32u + 1u][2]; amax = max(amax, abs(x6));
+    const float h7 = XF[base + 7u * 4128u]; ss += h7 * h7; const float x7 = h7 * GAM4[g * 32u + 1u][3]; amax = max(amax, abs(x7));
+    const float h8 = XF[base + 8u * 4128u]; ss += h8 * h8; const float x8 = h8 * GAM4[g * 32u + 2u][0]; amax = max(amax, abs(x8));
+    const float h9 = XF[base + 9u * 4128u]; ss += h9 * h9; const float x9 = h9 * GAM4[g * 32u + 2u][1]; amax = max(amax, abs(x9));
+    const float h10 = XF[base + 10u * 4128u]; ss += h10 * h10; const float x10 = h10 * GAM4[g * 32u + 2u][2]; amax = max(amax, abs(x10));
+    const float h11 = XF[base + 11u * 4128u]; ss += h11 * h11; const float x11 = h11 * GAM4[g * 32u + 2u][3]; amax = max(amax, abs(x11));
+    const float h12 = XF[base + 12u * 4128u]; ss += h12 * h12; const float x12 = h12 * GAM4[g * 32u + 3u][0]; amax = max(amax, abs(x12));
+    const float h13 = XF[base + 13u * 4128u]; ss += h13 * h13; const float x13 = h13 * GAM4[g * 32u + 3u][1]; amax = max(amax, abs(x13));
+    const float h14 = XF[base + 14u * 4128u]; ss += h14 * h14; const float x14 = h14 * GAM4[g * 32u + 3u][2]; amax = max(amax, abs(x14));
+    const float h15 = XF[base + 15u * 4128u]; ss += h15 * h15; const float x15 = h15 * GAM4[g * 32u + 3u][3]; amax = max(amax, abs(x15));
+    const float h16 = XF[base + 16u * 4128u]; ss += h16 * h16; const float x16 = h16 * GAM4[g * 32u + 4u][0]; amax = max(amax, abs(x16));
+    const float h17 = XF[base + 17u * 4128u]; ss += h17 * h17; const float x17 = h17 * GAM4[g * 32u + 4u][1]; amax = max(amax, abs(x17));
+    const float h18 = XF[base + 18u * 4128u]; ss += h18 * h18; const float x18 = h18 * GAM4[g * 32u + 4u][2]; amax = max(amax, abs(x18));
+    const float h19 = XF[base + 19u * 4128u]; ss += h19 * h19; const float x19 = h19 * GAM4[g * 32u + 4u][3]; amax = max(amax, abs(x19));
+    const float h20 = XF[base + 20u * 4128u]; ss += h20 * h20; const float x20 = h20 * GAM4[g * 32u + 5u][0]; amax = max(amax, abs(x20));
+    const float h21 = XF[base + 21u * 4128u]; ss += h21 * h21; const float x21 = h21 * GAM4[g * 32u + 5u][1]; amax = max(amax, abs(x21));
+    const float h22 = XF[base + 22u * 4128u]; ss += h22 * h22; const float x22 = h22 * GAM4[g * 32u + 5u][2]; amax = max(amax, abs(x22));
+    const float h23 = XF[base + 23u * 4128u]; ss += h23 * h23; const float x23 = h23 * GAM4[g * 32u + 5u][3]; amax = max(amax, abs(x23));
+    const float h24 = XF[base + 24u * 4128u]; ss += h24 * h24; const float x24 = h24 * GAM4[g * 32u + 6u][0]; amax = max(amax, abs(x24));
+    const float h25 = XF[base + 25u * 4128u]; ss += h25 * h25; const float x25 = h25 * GAM4[g * 32u + 6u][1]; amax = max(amax, abs(x25));
+    const float h26 = XF[base + 26u * 4128u]; ss += h26 * h26; const float x26 = h26 * GAM4[g * 32u + 6u][2]; amax = max(amax, abs(x26));
+    const float h27 = XF[base + 27u * 4128u]; ss += h27 * h27; const float x27 = h27 * GAM4[g * 32u + 6u][3]; amax = max(amax, abs(x27));
+    const float h28 = XF[base + 28u * 4128u]; ss += h28 * h28; const float x28 = h28 * GAM4[g * 32u + 7u][0]; amax = max(amax, abs(x28));
+    const float h29 = XF[base + 29u * 4128u]; ss += h29 * h29; const float x29 = h29 * GAM4[g * 32u + 7u][1]; amax = max(amax, abs(x29));
+    const float h30 = XF[base + 30u * 4128u]; ss += h30 * h30; const float x30 = h30 * GAM4[g * 32u + 7u][2]; amax = max(amax, abs(x30));
+    const float h31 = XF[base + 31u * 4128u]; ss += h31 * h31; const float x31 = h31 * GAM4[g * 32u + 7u][3]; amax = max(amax, abs(x31));
+    const float h32 = XF[base + 32u * 4128u]; ss += h32 * h32; const float x32 = h32 * GAM4[g * 32u + 8u][0]; amax = max(amax, abs(x32));
+    const float h33 = XF[base + 33u * 4128u]; ss += h33 * h33; const float x33 = h33 * GAM4[g * 32u + 8u][1]; amax = max(amax, abs(x33));
+    const float h34 = XF[base + 34u * 4128u]; ss += h34 * h34; const float x34 = h34 * GAM4[g * 32u + 8u][2]; amax = max(amax, abs(x34));
+    const float h35 = XF[base + 35u * 4128u]; ss += h35 * h35; const float x35 = h35 * GAM4[g * 32u + 8u][3]; amax = max(amax, abs(x35));
+    const float h36 = XF[base + 36u * 4128u]; ss += h36 * h36; const float x36 = h36 * GAM4[g * 32u + 9u][0]; amax = max(amax, abs(x36));
+    const float h37 = XF[base + 37u * 4128u]; ss += h37 * h37; const float x37 = h37 * GAM4[g * 32u + 9u][1]; amax = max(amax, abs(x37));
+    const float h38 = XF[base + 38u * 4128u]; ss += h38 * h38; const float x38 = h38 * GAM4[g * 32u + 9u][2]; amax = max(amax, abs(x38));
+    const float h39 = XF[base + 39u * 4128u]; ss += h39 * h39; const float x39 = h39 * GAM4[g * 32u + 9u][3]; amax = max(amax, abs(x39));
+    const float h40 = XF[base + 40u * 4128u]; ss += h40 * h40; const float x40 = h40 * GAM4[g * 32u + 10u][0]; amax = max(amax, abs(x40));
+    const float h41 = XF[base + 41u * 4128u]; ss += h41 * h41; const float x41 = h41 * GAM4[g * 32u + 10u][1]; amax = max(amax, abs(x41));
+    const float h42 = XF[base + 42u * 4128u]; ss += h42 * h42; const float x42 = h42 * GAM4[g * 32u + 10u][2]; amax = max(amax, abs(x42));
+    const float h43 = XF[base + 43u * 4128u]; ss += h43 * h43; const float x43 = h43 * GAM4[g * 32u + 10u][3]; amax = max(amax, abs(x43));
+    const float h44 = XF[base + 44u * 4128u]; ss += h44 * h44; const float x44 = h44 * GAM4[g * 32u + 11u][0]; amax = max(amax, abs(x44));
+    const float h45 = XF[base + 45u * 4128u]; ss += h45 * h45; const float x45 = h45 * GAM4[g * 32u + 11u][1]; amax = max(amax, abs(x45));
+    const float h46 = XF[base + 46u * 4128u]; ss += h46 * h46; const float x46 = h46 * GAM4[g * 32u + 11u][2]; amax = max(amax, abs(x46));
+    const float h47 = XF[base + 47u * 4128u]; ss += h47 * h47; const float x47 = h47 * GAM4[g * 32u + 11u][3]; amax = max(amax, abs(x47));
+    const float h48 = XF[base + 48u * 4128u]; ss += h48 * h48; const float x48 = h48 * GAM4[g * 32u + 12u][0]; amax = max(amax, abs(x48));
+    const float h49 = XF[base + 49u * 4128u]; ss += h49 * h49; const float x49 = h49 * GAM4[g * 32u + 12u][1]; amax = max(amax, abs(x49));
+    const float h50 = XF[base + 50u * 4128u]; ss += h50 * h50; const float x50 = h50 * GAM4[g * 32u + 12u][2]; amax = max(amax, abs(x50));
+    const float h51 = XF[base + 51u * 4128u]; ss += h51 * h51; const float x51 = h51 * GAM4[g * 32u + 12u][3]; amax = max(amax, abs(x51));
+    const float h52 = XF[base + 52u * 4128u]; ss += h52 * h52; const float x52 = h52 * GAM4[g * 32u + 13u][0]; amax = max(amax, abs(x52));
+    const float h53 = XF[base + 53u * 4128u]; ss += h53 * h53; const float x53 = h53 * GAM4[g * 32u + 13u][1]; amax = max(amax, abs(x53));
+    const float h54 = XF[base + 54u * 4128u]; ss += h54 * h54; const float x54 = h54 * GAM4[g * 32u + 13u][2]; amax = max(amax, abs(x54));
+    const float h55 = XF[base + 55u * 4128u]; ss += h55 * h55; const float x55 = h55 * GAM4[g * 32u + 13u][3]; amax = max(amax, abs(x55));
+    const float h56 = XF[base + 56u * 4128u]; ss += h56 * h56; const float x56 = h56 * GAM4[g * 32u + 14u][0]; amax = max(amax, abs(x56));
+    const float h57 = XF[base + 57u * 4128u]; ss += h57 * h57; const float x57 = h57 * GAM4[g * 32u + 14u][1]; amax = max(amax, abs(x57));
+    const float h58 = XF[base + 58u * 4128u]; ss += h58 * h58; const float x58 = h58 * GAM4[g * 32u + 14u][2]; amax = max(amax, abs(x58));
+    const float h59 = XF[base + 59u * 4128u]; ss += h59 * h59; const float x59 = h59 * GAM4[g * 32u + 14u][3]; amax = max(amax, abs(x59));
+    const float h60 = XF[base + 60u * 4128u]; ss += h60 * h60; const float x60 = h60 * GAM4[g * 32u + 15u][0]; amax = max(amax, abs(x60));
+    const float h61 = XF[base + 61u * 4128u]; ss += h61 * h61; const float x61 = h61 * GAM4[g * 32u + 15u][1]; amax = max(amax, abs(x61));
+    const float h62 = XF[base + 62u * 4128u]; ss += h62 * h62; const float x62 = h62 * GAM4[g * 32u + 15u][2]; amax = max(amax, abs(x62));
+    const float h63 = XF[base + 63u * 4128u]; ss += h63 * h63; const float x63 = h63 * GAM4[g * 32u + 15u][3]; amax = max(amax, abs(x63));
+    const float h64 = XF[base + 64u * 4128u]; ss += h64 * h64; const float x64 = h64 * GAM4[g * 32u + 16u][0]; amax = max(amax, abs(x64));
+    const float h65 = XF[base + 65u * 4128u]; ss += h65 * h65; const float x65 = h65 * GAM4[g * 32u + 16u][1]; amax = max(amax, abs(x65));
+    const float h66 = XF[base + 66u * 4128u]; ss += h66 * h66; const float x66 = h66 * GAM4[g * 32u + 16u][2]; amax = max(amax, abs(x66));
+    const float h67 = XF[base + 67u * 4128u]; ss += h67 * h67; const float x67 = h67 * GAM4[g * 32u + 16u][3]; amax = max(amax, abs(x67));
+    const float h68 = XF[base + 68u * 4128u]; ss += h68 * h68; const float x68 = h68 * GAM4[g * 32u + 17u][0]; amax = max(amax, abs(x68));
+    const float h69 = XF[base + 69u * 4128u]; ss += h69 * h69; const float x69 = h69 * GAM4[g * 32u + 17u][1]; amax = max(amax, abs(x69));
+    const float h70 = XF[base + 70u * 4128u]; ss += h70 * h70; const float x70 = h70 * GAM4[g * 32u + 17u][2]; amax = max(amax, abs(x70));
+    const float h71 = XF[base + 71u * 4128u]; ss += h71 * h71; const float x71 = h71 * GAM4[g * 32u + 17u][3]; amax = max(amax, abs(x71));
+    const float h72 = XF[base + 72u * 4128u]; ss += h72 * h72; const float x72 = h72 * GAM4[g * 32u + 18u][0]; amax = max(amax, abs(x72));
+    const float h73 = XF[base + 73u * 4128u]; ss += h73 * h73; const float x73 = h73 * GAM4[g * 32u + 18u][1]; amax = max(amax, abs(x73));
+    const float h74 = XF[base + 74u * 4128u]; ss += h74 * h74; const float x74 = h74 * GAM4[g * 32u + 18u][2]; amax = max(amax, abs(x74));
+    const float h75 = XF[base + 75u * 4128u]; ss += h75 * h75; const float x75 = h75 * GAM4[g * 32u + 18u][3]; amax = max(amax, abs(x75));
+    const float h76 = XF[base + 76u * 4128u]; ss += h76 * h76; const float x76 = h76 * GAM4[g * 32u + 19u][0]; amax = max(amax, abs(x76));
+    const float h77 = XF[base + 77u * 4128u]; ss += h77 * h77; const float x77 = h77 * GAM4[g * 32u + 19u][1]; amax = max(amax, abs(x77));
+    const float h78 = XF[base + 78u * 4128u]; ss += h78 * h78; const float x78 = h78 * GAM4[g * 32u + 19u][2]; amax = max(amax, abs(x78));
+    const float h79 = XF[base + 79u * 4128u]; ss += h79 * h79; const float x79 = h79 * GAM4[g * 32u + 19u][3]; amax = max(amax, abs(x79));
+    const float h80 = XF[base + 80u * 4128u]; ss += h80 * h80; const float x80 = h80 * GAM4[g * 32u + 20u][0]; amax = max(amax, abs(x80));
+    const float h81 = XF[base + 81u * 4128u]; ss += h81 * h81; const float x81 = h81 * GAM4[g * 32u + 20u][1]; amax = max(amax, abs(x81));
+    const float h82 = XF[base + 82u * 4128u]; ss += h82 * h82; const float x82 = h82 * GAM4[g * 32u + 20u][2]; amax = max(amax, abs(x82));
+    const float h83 = XF[base + 83u * 4128u]; ss += h83 * h83; const float x83 = h83 * GAM4[g * 32u + 20u][3]; amax = max(amax, abs(x83));
+    const float h84 = XF[base + 84u * 4128u]; ss += h84 * h84; const float x84 = h84 * GAM4[g * 32u + 21u][0]; amax = max(amax, abs(x84));
+    const float h85 = XF[base + 85u * 4128u]; ss += h85 * h85; const float x85 = h85 * GAM4[g * 32u + 21u][1]; amax = max(amax, abs(x85));
+    const float h86 = XF[base + 86u * 4128u]; ss += h86 * h86; const float x86 = h86 * GAM4[g * 32u + 21u][2]; amax = max(amax, abs(x86));
+    const float h87 = XF[base + 87u * 4128u]; ss += h87 * h87; const float x87 = h87 * GAM4[g * 32u + 21u][3]; amax = max(amax, abs(x87));
+    const float h88 = XF[base + 88u * 4128u]; ss += h88 * h88; const float x88 = h88 * GAM4[g * 32u + 22u][0]; amax = max(amax, abs(x88));
+    const float h89 = XF[base + 89u * 4128u]; ss += h89 * h89; const float x89 = h89 * GAM4[g * 32u + 22u][1]; amax = max(amax, abs(x89));
+    const float h90 = XF[base + 90u * 4128u]; ss += h90 * h90; const float x90 = h90 * GAM4[g * 32u + 22u][2]; amax = max(amax, abs(x90));
+    const float h91 = XF[base + 91u * 4128u]; ss += h91 * h91; const float x91 = h91 * GAM4[g * 32u + 22u][3]; amax = max(amax, abs(x91));
+    const float h92 = XF[base + 92u * 4128u]; ss += h92 * h92; const float x92 = h92 * GAM4[g * 32u + 23u][0]; amax = max(amax, abs(x92));
+    const float h93 = XF[base + 93u * 4128u]; ss += h93 * h93; const float x93 = h93 * GAM4[g * 32u + 23u][1]; amax = max(amax, abs(x93));
+    const float h94 = XF[base + 94u * 4128u]; ss += h94 * h94; const float x94 = h94 * GAM4[g * 32u + 23u][2]; amax = max(amax, abs(x94));
+    const float h95 = XF[base + 95u * 4128u]; ss += h95 * h95; const float x95 = h95 * GAM4[g * 32u + 23u][3]; amax = max(amax, abs(x95));
+    const float h96 = XF[base + 96u * 4128u]; ss += h96 * h96; const float x96 = h96 * GAM4[g * 32u + 24u][0]; amax = max(amax, abs(x96));
+    const float h97 = XF[base + 97u * 4128u]; ss += h97 * h97; const float x97 = h97 * GAM4[g * 32u + 24u][1]; amax = max(amax, abs(x97));
+    const float h98 = XF[base + 98u * 4128u]; ss += h98 * h98; const float x98 = h98 * GAM4[g * 32u + 24u][2]; amax = max(amax, abs(x98));
+    const float h99 = XF[base + 99u * 4128u]; ss += h99 * h99; const float x99 = h99 * GAM4[g * 32u + 24u][3]; amax = max(amax, abs(x99));
+    const float h100 = XF[base + 100u * 4128u]; ss += h100 * h100; const float x100 = h100 * GAM4[g * 32u + 25u][0]; amax = max(amax, abs(x100));
+    const float h101 = XF[base + 101u * 4128u]; ss += h101 * h101; const float x101 = h101 * GAM4[g * 32u + 25u][1]; amax = max(amax, abs(x101));
+    const float h102 = XF[base + 102u * 4128u]; ss += h102 * h102; const float x102 = h102 * GAM4[g * 32u + 25u][2]; amax = max(amax, abs(x102));
+    const float h103 = XF[base + 103u * 4128u]; ss += h103 * h103; const float x103 = h103 * GAM4[g * 32u + 25u][3]; amax = max(amax, abs(x103));
+    const float h104 = XF[base + 104u * 4128u]; ss += h104 * h104; const float x104 = h104 * GAM4[g * 32u + 26u][0]; amax = max(amax, abs(x104));
+    const float h105 = XF[base + 105u * 4128u]; ss += h105 * h105; const float x105 = h105 * GAM4[g * 32u + 26u][1]; amax = max(amax, abs(x105));
+    const float h106 = XF[base + 106u * 4128u]; ss += h106 * h106; const float x106 = h106 * GAM4[g * 32u + 26u][2]; amax = max(amax, abs(x106));
+    const float h107 = XF[base + 107u * 4128u]; ss += h107 * h107; const float x107 = h107 * GAM4[g * 32u + 26u][3]; amax = max(amax, abs(x107));
+    const float h108 = XF[base + 108u * 4128u]; ss += h108 * h108; const float x108 = h108 * GAM4[g * 32u + 27u][0]; amax = max(amax, abs(x108));
+    const float h109 = XF[base + 109u * 4128u]; ss += h109 * h109; const float x109 = h109 * GAM4[g * 32u + 27u][1]; amax = max(amax, abs(x109));
+    const float h110 = XF[base + 110u * 4128u]; ss += h110 * h110; const float x110 = h110 * GAM4[g * 32u + 27u][2]; amax = max(amax, abs(x110));
+    const float h111 = XF[base + 111u * 4128u]; ss += h111 * h111; const float x111 = h111 * GAM4[g * 32u + 27u][3]; amax = max(amax, abs(x111));
+    const float h112 = XF[base + 112u * 4128u]; ss += h112 * h112; const float x112 = h112 * GAM4[g * 32u + 28u][0]; amax = max(amax, abs(x112));
+    const float h113 = XF[base + 113u * 4128u]; ss += h113 * h113; const float x113 = h113 * GAM4[g * 32u + 28u][1]; amax = max(amax, abs(x113));
+    const float h114 = XF[base + 114u * 4128u]; ss += h114 * h114; const float x114 = h114 * GAM4[g * 32u + 28u][2]; amax = max(amax, abs(x114));
+    const float h115 = XF[base + 115u * 4128u]; ss += h115 * h115; const float x115 = h115 * GAM4[g * 32u + 28u][3]; amax = max(amax, abs(x115));
+    const float h116 = XF[base + 116u * 4128u]; ss += h116 * h116; const float x116 = h116 * GAM4[g * 32u + 29u][0]; amax = max(amax, abs(x116));
+    const float h117 = XF[base + 117u * 4128u]; ss += h117 * h117; const float x117 = h117 * GAM4[g * 32u + 29u][1]; amax = max(amax, abs(x117));
+    const float h118 = XF[base + 118u * 4128u]; ss += h118 * h118; const float x118 = h118 * GAM4[g * 32u + 29u][2]; amax = max(amax, abs(x118));
+    const float h119 = XF[base + 119u * 4128u]; ss += h119 * h119; const float x119 = h119 * GAM4[g * 32u + 29u][3]; amax = max(amax, abs(x119));
+    const float h120 = XF[base + 120u * 4128u]; ss += h120 * h120; const float x120 = h120 * GAM4[g * 32u + 30u][0]; amax = max(amax, abs(x120));
+    const float h121 = XF[base + 121u * 4128u]; ss += h121 * h121; const float x121 = h121 * GAM4[g * 32u + 30u][1]; amax = max(amax, abs(x121));
+    const float h122 = XF[base + 122u * 4128u]; ss += h122 * h122; const float x122 = h122 * GAM4[g * 32u + 30u][2]; amax = max(amax, abs(x122));
+    const float h123 = XF[base + 123u * 4128u]; ss += h123 * h123; const float x123 = h123 * GAM4[g * 32u + 30u][3]; amax = max(amax, abs(x123));
+    const float h124 = XF[base + 124u * 4128u]; ss += h124 * h124; const float x124 = h124 * GAM4[g * 32u + 31u][0]; amax = max(amax, abs(x124));
+    const float h125 = XF[base + 125u * 4128u]; ss += h125 * h125; const float x125 = h125 * GAM4[g * 32u + 31u][1]; amax = max(amax, abs(x125));
+    const float h126 = XF[base + 126u * 4128u]; ss += h126 * h126; const float x126 = h126 * GAM4[g * 32u + 31u][2]; amax = max(amax, abs(x126));
+    const float h127 = XF[base + 127u * 4128u]; ss += h127 * h127; const float x127 = h127 * GAM4[g * 32u + 31u][3]; amax = max(amax, abs(x127));
+    memoryBarrierShared();
+    PAM[t] = amax;
+    memoryBarrierShared();
+    barrier();
+    amax = max(amax, PAM[t ^ 32u]);
+    const float d = unpackHalf2x16(packHalf2x16(vec2(amax / 127.0, 0.0))).x;
+    const float inv = d > 0.0 ? 1.0 / d : 0.0;
+    const uint xb = (g * 129u + m / 32u) * 352u + (m % 32u);
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x0, x1, x2, x3) * inv), -127.0, 127.0)) & 255; X3D[(xb + 0u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x4, x5, x6, x7) * inv), -127.0, 127.0)) & 255; X3D[(xb + 0u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x8, x9, x10, x11) * inv), -127.0, 127.0)) & 255; X3D[(xb + 0u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x12, x13, x14, x15) * inv), -127.0, 127.0)) & 255; X3D[(xb + 1u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x16, x17, x18, x19) * inv), -127.0, 127.0)) & 255; X3D[(xb + 1u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x20, x21, x22, x23) * inv), -127.0, 127.0)) & 255; X3D[(xb + 1u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x24, x25, x26, x27) * inv), -127.0, 127.0)) & 255; X3D[(xb + 2u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x28, x29, x30, x31) * inv), -127.0, 127.0)) & 255; X3D[(xb + 2u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x32, x33, x34, x35) * inv), -127.0, 127.0)) & 255; X3D[(xb + 2u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x36, x37, x38, x39) * inv), -127.0, 127.0)) & 255; X3D[(xb + 3u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x40, x41, x42, x43) * inv), -127.0, 127.0)) & 255; X3D[(xb + 3u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x44, x45, x46, x47) * inv), -127.0, 127.0)) & 255; X3D[(xb + 3u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x48, x49, x50, x51) * inv), -127.0, 127.0)) & 255; X3D[(xb + 4u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x52, x53, x54, x55) * inv), -127.0, 127.0)) & 255; X3D[(xb + 4u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x56, x57, x58, x59) * inv), -127.0, 127.0)) & 255; X3D[(xb + 4u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x60, x61, x62, x63) * inv), -127.0, 127.0)) & 255; X3D[(xb + 5u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x64, x65, x66, x67) * inv), -127.0, 127.0)) & 255; X3D[(xb + 5u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x68, x69, x70, x71) * inv), -127.0, 127.0)) & 255; X3D[(xb + 5u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x72, x73, x74, x75) * inv), -127.0, 127.0)) & 255; X3D[(xb + 6u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x76, x77, x78, x79) * inv), -127.0, 127.0)) & 255; X3D[(xb + 6u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x80, x81, x82, x83) * inv), -127.0, 127.0)) & 255; X3D[(xb + 6u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x84, x85, x86, x87) * inv), -127.0, 127.0)) & 255; X3D[(xb + 7u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x88, x89, x90, x91) * inv), -127.0, 127.0)) & 255; X3D[(xb + 7u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x92, x93, x94, x95) * inv), -127.0, 127.0)) & 255; X3D[(xb + 7u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x96, x97, x98, x99) * inv), -127.0, 127.0)) & 255; X3D[(xb + 8u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x100, x101, x102, x103) * inv), -127.0, 127.0)) & 255; X3D[(xb + 8u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x104, x105, x106, x107) * inv), -127.0, 127.0)) & 255; X3D[(xb + 8u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x108, x109, x110, x111) * inv), -127.0, 127.0)) & 255; X3D[(xb + 9u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x112, x113, x114, x115) * inv), -127.0, 127.0)) & 255; X3D[(xb + 9u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x116, x117, x118, x119) * inv), -127.0, 127.0)) & 255; X3D[(xb + 9u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x120, x121, x122, x123) * inv), -127.0, 127.0)) & 255; X3D[(xb + 10u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(x124, x125, x126, x127) * inv), -127.0, 127.0)) & 255; X3D[(xb + 10u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    X3D[((g * 129u + m / 32u) * 352u + (m % 32u) + 320u) * 3u + 2u] = 0;   // pad dword d = 32 (12-MAC triple 10, z)
+    SX[g * 4128u + m] = d;
+    SSP[g * 4128u + m] = ss;
+}

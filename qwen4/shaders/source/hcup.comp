@@ -1,0 +1,68 @@
+#version 450
+// hcup.comp - H422 viola hcup (agent gemm, by obl1vn, GPL-3.0): Qwen4 hc mix chain fused for decode (1 token):
+//   mode 1: gate[r] = sum_k W[r,k] * silu(s * b[k])               (SCALE -> SILU -> MUL_MAT q8_0 K 256)
+//   mode 2: out[i] = hs * sum_h xn[i + h*xs1] * sigmoid(gate[h*nembd + i])   (+ RESHAPE -> DSV4_HC_PRE gated)
+// W q8_0 rows of K 256 = 8 blocks x 17 u16 (fp16 d + 32 int8); 8 lanes per row (1 block each), 32 rows per WG of 256.
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_KHR_shader_subgroup_clustered : require
+#extension GL_EXT_control_flow_attributes : require
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+layout(push_constant) uniform PC {
+    uint nrows; uint w16; uint b4; uint d4;
+    float s; uint mode; uint x4; uint xs1;
+    float hs; uint nembd;
+} pc;
+layout(binding = 0, std430) readonly buffer A { uint16_t a16[]; };
+layout(binding = 1, std430) readonly buffer B { float bv[]; };
+layout(binding = 2, std430) readonly buffer X { float xv[]; };
+layout(binding = 3, std430) writeonly buffer D { float dv[]; };
+shared float sb[256];
+shared float sg[32];
+void main() {
+    const uint t = gl_LocalInvocationID.x;
+    {
+        const float v = bv[pc.b4 + t] * pc.s;
+        sb[t] = v / (1.0 + exp(-v));
+    }
+    barrier();
+    const uint r = t >> 3;
+    const uint j = t & 7u;
+    uint row;
+    if (pc.mode == 2u) {
+        row = (r >> 3) * pc.nembd + gl_WorkGroupID.x * 8u + (r & 7u);
+    } else {
+        row = gl_WorkGroupID.x * 32u + r;
+    }
+    float acc = 0.0;
+    if (row < pc.nrows) {
+        const uint base = pc.w16 + (row * 8u + j) * 17u;
+        const float dd = float(uint16BitsToFloat16(a16[base]));
+        const uint bb = j * 32u;
+        float sum = 0.0;
+        [[unroll]] for (uint k = 0; k < 16u; k++) {
+            const int q = int(int16_t(a16[base + 1u + k]));
+            sum += float((q << 24) >> 24) * sb[bb + 2u * k] + float(q >> 8) * sb[bb + 2u * k + 1u];
+        }
+        acc = dd * sum;
+    }
+    acc = subgroupClusteredAdd(acc, 8);
+    if (pc.mode == 2u) {
+        if (j == 0u) {
+            sg[r] = acc;
+        }
+        barrier();
+        if (t < 8u) {
+            const uint i0 = gl_WorkGroupID.x * 8u + t;
+            float res = 0.0;
+            [[unroll]] for (uint h = 0; h < 4u; h++) {
+                const float g = sg[h * 8u + t];
+                res = fma(xv[pc.x4 + i0 + h * pc.xs1], 1.0 / (1.0 + exp(-g)), res);
+            }
+            dv[pc.d4 + i0] = pc.hs * res;
+        }
+    } else if (j == 0u && row < pc.nrows) {
+        dv[pc.d4 + row] = acc;
+    }
+}

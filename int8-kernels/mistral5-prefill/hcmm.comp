@@ -1,0 +1,111 @@
+#version 450
+// hcmm_v3x.comp (H744, agent gemm, by obl1vn, GPL-3.0): hcmm numerics probe, one spv per -D set (same push constants as hcmm_v1).
+//   h path (m > 1 or misaligned) = emulate stock mul_mm matmul_f32_f32 (FLOAT_TYPE float16_t): HR rounding of a and b to f16,
+//     HO 0 = fma chain k3 first (q 3..0), HO 1 = k0 first; HACC 1 = round the accumulator to f16 after each fma.
+//     HR 0 = float(float16_t(x)) (as v2h), 1 = same with precise, 2 = integer RTE (cannot be folded), 3 = integer RTE + f16 subnormal flush.
+//   m1 aligned path = emulate stock VEC_TRANSPOSED f32 dmmv: M1O 0..5 = f32 sum orders (all precise):
+//     0 fma chain k0 first, 1 fma(w1,x1,p0) + p2.., 2 fma chain k-1 first, 3 non-fused ((p0+p1)+p2), 4 p0 + fma chain from p1, 5 non-fused p0+(p1+p2)
+#extension GL_EXT_control_flow_attributes : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#ifndef M1O
+#define M1O 0
+#endif
+#ifndef HO
+#define HO 0
+#endif
+#ifndef HR
+#define HR 2
+#endif
+#ifndef HACC
+#define HACC 0
+#endif
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+layout(std430, binding = 0) readonly buffer A { float a[]; };
+layout(std430, binding = 1) readonly buffer B { float b[]; };
+layout(std430, binding = 2) writeonly buffer D { float d[]; };
+layout(push_constant) uniform PC { uint m; uint k; uint n; uint oa; uint ob; uint od; uint nthr; uint pad; } pc;
+float r16(float v) {
+#if HR == 0
+    return float(float16_t(v));
+#elif HR == 1
+    precise float t = float(float16_t(v));
+    return t;
+#else
+    const uint u = floatBitsToUint(v);
+    const uint s = u & 0x80000000u;
+    const uint e = u & 0x7fffffffu;
+    if (e >= 0x7f800000u) { return v; }
+    if (e >= 0x477ff000u) { return uintBitsToFloat(s | 0x7f800000u); }
+    if (e < 0x38800000u) {
+#if HR == 3
+        return uintBitsToFloat(s);
+#else
+        precise float y = roundEven(uintBitsToFloat(e) * 16777216.0) * 5.9604644775390625e-8;
+        return uintBitsToFloat(s | floatBitsToUint(y));
+#endif
+    }
+    return uintBitsToFloat(s | ((e + 0x00000fffu + ((e >> 13) & 1u)) & 0xffffe000u));
+#endif
+}
+#if HACC
+#define ACC(v) r16(v)
+#else
+#define ACC(v) (v)
+#endif
+float m1dot(float wr[4], float x[4], uint k) {
+    precise float s = 0.0;
+#if M1O == 0
+    s = wr[0] * x[0];
+    [[unroll]] for (uint q = 1; q < 4; ++q) { if (q < k) { s = fma(wr[q], x[q], s); } }
+#elif M1O == 1
+    s = wr[0] * x[0];
+    if (k > 1u) { s = fma(wr[1], x[1], s); }
+    [[unroll]] for (uint q = 2; q < 4; ++q) { if (q < k) { s = s + wr[q] * x[q]; } }
+#elif M1O == 2
+    bool first = true;
+    [[unroll]] for (int q = 3; q >= 0; --q) { if (uint(q) < k) { if (first) { s = wr[q] * x[q]; first = false; } else { s = fma(wr[q], x[q], s); } } }
+#elif M1O == 3
+    s = wr[0] * x[0];
+    [[unroll]] for (uint q = 1; q < 4; ++q) { if (q < k) { s = s + wr[q] * x[q]; } }
+#elif M1O == 4
+    precise float t = 0.0;
+    if (k > 1u) { t = wr[1] * x[1]; }
+    [[unroll]] for (uint q = 2; q < 4; ++q) { if (q < k) { t = fma(wr[q], x[q], t); } }
+    s = (k > 1u) ? (wr[0] * x[0] + t) : (wr[0] * x[0]);
+#else
+    bool first = true;
+    [[unroll]] for (int q = 3; q >= 0; --q) { if (uint(q) < k) { if (first) { s = wr[q] * x[q]; first = false; } else { s = wr[q] * x[q] + s; } } }
+#endif
+    return s;
+}
+void main() {
+    const uint m = pc.m, k = pc.k;
+    const bool h = (m > 1u) || ((pc.oa | pc.ob | pc.od) != 0u);
+    float w[16];
+    [[unroll]] for (uint i = 0; i < 4; ++i) {
+        [[unroll]] for (uint q = 0; q < 4; ++q) {
+            const float v = (i < m && q < k) ? a[pc.oa + i * k + q] : 0.0;
+            w[i * 4 + q] = h ? r16(v) : v;
+        }
+    }
+    for (uint j = gl_GlobalInvocationID.x; j < pc.n; j += pc.nthr) {
+        float x[4];
+        [[unroll]] for (uint q = 0; q < 4; ++q) { const float v = (q < k) ? b[pc.ob + j * k + q] : 0.0; x[q] = h ? r16(v) : v; }
+        if (h) {
+            [[unroll]] for (uint i = 0; i < 4; ++i) {
+                if (i < m) {
+                    precise float s = 0.0;
+#if HO == 0
+                    [[unroll]] for (int q = 3; q >= 0; --q) { s = ACC(fma(w[i * 4 + q], x[q], s)); }
+#else
+                    [[unroll]] for (int q = 0; q < 4; ++q) { s = ACC(fma(w[i * 4 + q], x[q], s)); }
+#endif
+                    d[pc.od + j * m + i] = s;
+                }
+            }
+        } else {
+            float wr[4] = float[4](w[0], w[1], w[2], w[3]);
+            d[pc.od + j] = m1dot(wr, x, k);
+        }
+    }
+}

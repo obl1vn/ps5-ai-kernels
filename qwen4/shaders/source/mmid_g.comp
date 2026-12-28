@@ -1,0 +1,36 @@
+#version 460
+// gen_mmid_v1.py H405 (agent gemm, by obl1vn, GPL-3.0)
+layout(local_size_x = 256) in;
+layout(push_constant) uniform PC { uint n_used, n_tok, istride, n_as, bn, e0, i0, pad; } pc;
+layout(binding = 0, std430) readonly buffer BI { int IDS[]; };
+layout(binding = 1, std430) buffer BL { uint L[]; };
+shared uint cnt[2048];
+shared uint off[2048];
+void main() {
+    const uint li = gl_LocalInvocationIndex;
+    const uint P = pc.n_used * pc.n_tok;
+    for (uint e = li; e < pc.n_as; e += 256u) cnt[e] = 0u;
+    memoryBarrierShared(); barrier();
+    for (uint p = li; p < P; p += 256u) {
+        const uint t = p / pc.n_used, i = p % pc.n_used;
+        const uint e = uint(IDS[pc.i0 + t * pc.istride + i]);
+        if (e < pc.n_as) atomicAdd(cnt[e], 1u);
+    }
+    memoryBarrierShared(); barrier();
+    if (li == 0u) {
+        uint run = 0u, T = 0u;
+        for (uint e = 0u; e < pc.n_as; e++) {
+            const uint c = cnt[e];
+            off[e] = run;
+            for (uint s = 0u; s < c; s += 32u) { L[16u + 2u * T] = run + s; L[17u + 2u * T] = e | (min(32u, c - s) << 16); T++; }
+            run += c; cnt[e] = 0u;
+        }
+        L[0] = T;
+    }
+    memoryBarrierShared(); barrier();
+    for (uint p = li; p < P; p += 256u) {
+        const uint t = p / pc.n_used, i = p % pc.n_used;
+        const uint e = uint(IDS[pc.i0 + t * pc.istride + i]);
+        if (e < pc.n_as) { const uint pos = off[e] + atomicAdd(cnt[e], 1u); L[pc.e0 + pos] = (t << 8) | i; }
+    }
+}

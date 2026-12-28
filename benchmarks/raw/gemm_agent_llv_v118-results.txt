@@ -1,0 +1,96 @@
+##### llv_kit_v118 (H504 = graph_optimize window lever; build-v78) Tue Dec  8 14:52:44 IST 2026
+   build-v78 start 14:52:45
+   build-v78 end 14:56:36: -rwxr-xr-x  1 ps5 ps5    12624 Dec  8 14:55 llama-server-rwxr-xr-x  1 ps5 ps5  1884296 Dec  8 14:56 test-backend-ops
+   checks OK: hcdn_v1 rebuild same, src_v78 H504 16 (no stock ok scan left, src_v77 untouched), build-v78 marks, 12 MAP mmix spv, hot_mix.bin, llv_gpu_v111 made, HYB + Q4_K_XL gguf, free 32359 MiB
+   [lock got] 14:56:36 sensors 48375 NA, RAM avail 8893408 kB, guard 92 C, bin ~/bench/llama-v111/build-v78/bin
+   w12 known-answer T/P/O g40 chain env before: 128/128 exact OK
+2026-12-08 14:56:38 gemmLLV118 max: pwm1_enable=1 pwm1=255
+   [precool] fans 1 255, start temps 48375 NA at 14:56:38, waiting 90 s
+   [precool] done 14:58:09, temps 36750 NA
+   -- phase T 14:58:09 (trip budget reset, max 4)
+   sG: rc 0 14:58:52 start/end_mC 36375/36875 ram_kB 9082004
+   sF: rc 0 14:59:33 start/end_mC 36875/36875 ram_kB 9036224
+   sC: rc 0 15:00:13 start/end_mC 36500/36375 ram_kB 9036580
+   sW40: rc 0 15:00:52 start/end_mC 36375/36375 ram_kB 9028416
+   sW96: rc 0 15:01:34 start/end_mC 36375/36750 ram_kB 9066332
+   sW400: rc 0 15:02:14 start/end_mC 36375/36375 ram_kB 9031524
+   sWX: rc 0 15:02:55 start/end_mC 36375/36375 ram_kB 9048468
+      sG: rc 0 ok y tg32 98.882789 | hcdn 2673 hcup2 2640 | win/fast 20/0 | nodes 5466 depth 1846 real 3281 sets 1020 us 6007 | chk/mism  | win 0.5s busy 47% (<50: 52%) main 89% proc 91%
+      sF: rc 0 ok y tg32 104.219860 | hcdn 2673 hcup2 2640 | win/fast 20/2 | nodes 5466 depth 1846 real 3281 sets 1020 us 7862 | chk/mism 108404/0 | win 0.5s busy 46% (<50: 52%) main 91% proc 91%
+      sC: rc 0 ok y tg32 82.076713 | hcdn 2673 hcup2 2640 | win/fast 96/2 | nodes 5466 depth 1846 real 3281 sets 960 us 59642 | chk/mism 478090/0 | win 0.5s busy 50% (<50: 50%) main 87% proc 89%
+      sW40: rc 0 ok y tg32 103.154345 | hcdn 2673 hcup2 2640 | win/fast 40/1 | nodes 5466 depth 1846 real 3281 sets 960 us 7356 | chk/mism  | win 0.5s busy 46% (<50: 68%) main 90% proc 90%
+      sW96: rc 0 ok y tg32 90.164326 | hcdn 2673 hcup2 2640 | win/fast 96/1 | nodes 5466 depth 1846 real 3281 sets 960 us 13461 | chk/mism  | win 0.5s busy 51% (<50: 39%) main 91% proc 87%
+      sW400: rc 0 ok y tg32 82.167539 | hcdn 2673 hcup2 2640 | win/fast 400/1 | nodes 5466 depth 1846 real 3281 sets 960 us 46171 | chk/mism  | win 0.6s busy 50% (<50: 43%) main 91% proc 89%
+      sWX: rc 0 ok y tg32 62.875616 | hcdn 2673 hcup2 2640 | win/fast 4096/1 | nodes 5466 depth 1846 real 3281 sets 960 us 302418 | chk/mism  | win 0.5s busy 47% (<50: 62%) main 89% proc 91%
+TEST H504 smoke tg32 gfx BAR2: G 98.882789 sets 1020 depth 1846 | F chk 108404/0 y | C chk 478090/0 y | W40 103.154345 y s960 | W96 90.164326 y s960 | W400 82.167539 y s960 | WX 62.875616 y s960 -> PASS
+   -- phase G 15:02:56 (trip budget reset, max 4)
+   Q0: rc 0 15:03:52 start/end_mC 35875/43250 ram_kB 9068364
+      Q0 (decode -ub 1, plain 8A, BAR2, gfx queue): PPL 14.6316
+   QC: rc 0 15:04:50 start/end_mC 42875/43750 ram_kB 9059188
+      QC: KLD -0.000001 top1 100.000% PPL 14.631633 hcdn 164000 -> exact
+   QW40: rc 0 15:05:48 start/end_mC 43250/44625 ram_kB 9112212
+      QW40: KLD -0.000001 top1 100.000% PPL 14.631633 hcdn 164000 -> exact
+   QW96: rc 0 15:06:43 start/end_mC 44250/44375 ram_kB 9055776
+      QW96: KLD -0.000001 top1 100.000% PPL 14.631633 hcdn 164000 -> exact
+   QW400: rc 0 15:07:40 start/end_mC 44000/44250 ram_kB 9101672
+      QW400: KLD -0.000001 top1 100.000% PPL 14.631633 hcdn 164000 -> exact
+   QWX: rc 0 15:08:43 start/end_mC 44250/42875 ram_kB 9085836
+      QWX: KLD -0.000001 top1 100.000% PPL 14.631633 hcdn 164000 -> exact
+GATE H504 decode exactness (PPL4 -ub 1, KLD vs gfx base): Q0 14.6316 | ctl exact | W40 exact W96 exact W400 exact WX exact (expect exact) | KLD W400 -0.000001 WX -0.000001
+   -- phase P 15:08:43 (trip budget reset, max 4)
+   pG: rc 0 15:09:25 start/end_mC 42875/39000 ram_kB 9009572
+      pG: tg128 118.437051 sd 2.720261 | sets 1020 us 5981 | win 3.5s busy 83% (<50: 8%) main 75% proc 75%
+   pW40: rc 0 15:10:08 start/end_mC 39125/38625 ram_kB 9000320
+      pW40: tg128 118.987951 sd 2.880401 | sets 960 us 7329 | win 3.4s busy 83% (<50: 6%) main 75% proc 75%
+   pW96: rc 0 15:10:51 start/end_mC 38125/37750 ram_kB 9082244
+      pW96: tg128 116.981367 sd 3.191697 | sets 960 us 13470 | win 3.5s busy 82% (<50: 7%) main 75% proc 74%
+   pW400: rc 0 15:11:34 start/end_mC 37375/37625 ram_kB 9046324
+      pW400: tg128 111.083930 sd 0.549350 | sets 960 us 45333 | win 3.6s busy 81% (<50: 6%) main 75% proc 75%
+   pWX: rc 0 15:12:21 start/end_mC 36875/36875 ram_kB 9011524
+      pWX: tg128 88.846322 sd 3.900956 | sets 960 us 301029 | win 4.4s busy 68% (<50: 24%) main 77% proc 76%
+   pGb: rc 0 15:13:05 start/end_mC 36750/36875 ram_kB 9007380
+      pGb: tg128 117.062935 sd 2.562167 | sets 1020 us 6039 | win 3.5s busy 83% (<50: 6%) main 74% proc 74%
+   pW40b: rc 0 15:13:50 start/end_mC 36875/36875 ram_kB 9020876
+      pW40b: tg128 115.392795 sd 3.351306 | sets 960 us 7294 | win 3.5s busy 82% (<50: 6%) main 74% proc 73%
+   pW96b: rc 0 15:14:33 start/end_mC 36875/37250 ram_kB 8962524
+      pW96b: tg128 117.027806 sd 3.432208 | sets 960 us 13489 | win 3.4s busy 83% (<50: 8%) main 76% proc 76%
+   pW400b: rc 0 15:15:16 start/end_mC 36875/37750 ram_kB 8997456
+      pW400b: tg128 110.534618 sd 0.447961 | sets 960 us 46275 | win 3.6s busy 81% (<50: 7%) main 75% proc 75%
+   pWXb: rc 0 15:16:03 start/end_mC 37375/37750 ram_kB 8987236
+      pWXb: tg128 88.567198 sd 4.818650 | sets 960 us 302483 | win 4.4s busy 69% (<50: 24%) main 77% proc 77%
+   pGc: rc 0 15:16:45 start/end_mC 37375/37750 ram_kB 9035496
+      pGc: tg128 116.967635 sd 4.045087 | sets 1020 us 6004 | win 3.5s busy 84% (<50: 7%) main 74% proc 74%
+   pW40c: rc 0 15:17:29 start/end_mC 37625/38250 ram_kB 9022332
+      pW40c: tg128 117.838032 sd 4.471563 | sets 960 us 7216 | win 3.4s busy 83% (<50: 7%) main 75% proc 75%
+   pW96c: rc 0 15:18:12 start/end_mC 37750/38250 ram_kB 9020816
+      pW96c: tg128 118.041788 sd 3.505371 | sets 960 us 13436 | win 3.4s busy 84% (<50: 6%) main 75% proc 75%
+   pW400c: rc 0 15:18:55 start/end_mC 37750/37750 ram_kB 8994772
+      pW400c: tg128 111.117545 sd 0.572928 | sets 960 us 45867 | win 3.7s busy 80% (<50: 8%) main 76% proc 76%
+   pWXc: rc 0 15:19:39 start/end_mC 37750/37875 ram_kB 9054500
+      pWXc: tg128 88.739519 sd 5.297929 | sets 960 us 302568 | win 4.4s busy 69% (<50: 23%) main 77% proc 77%
+TG128 H504 gfx BAR2 (3 rounds x -r3): G 117.49 | W40 117.41 (-0.07%) W96 117.35 (-0.12%) W400 110.91 (-5.60%) WX 88.72 (-24.49%) | best none (adopt >= +1 %)
+   -- phase F 15:19:40 (trip budget reset, max 4)
+   fG: rc 0 15:20:19 start/end_mC 37750/36000 ram_kB 9015312
+   fW40: rc 0 15:20:58 start/end_mC 35500/35500 ram_kB 9052972
+   fW96: rc 0 15:21:38 start/end_mC 35500/35000 ram_kB 9030356
+   fW400: rc 0 15:22:20 start/end_mC 35000/34625 ram_kB 9034684
+   fWX: rc 0 15:23:01 start/end_mC 34625/34625 ram_kB 9047472
+PROFILE H504 (perf logger): fG GPU 8.28 disp 1277; fW40 GPU 8.63 disp 1266; fW96 GPU 9.51 disp 1256; fW400 GPU 8.77 disp 1256; fWX GPU 10.21 disp 1256;
+   -- phase B 15:23:02 (trip budget reset, max 4)
+   tGt: rc 0 15:23:43 start/end_mC 34125/35500 ram_kB 9031840
+      tGt: rc 0 tg128 112.388156 | bar/graph 893 | n 128 wall 8.60 ub 4.37 comp 4.22 rec 3.60 fsub 0.09 subm 15.0 sync 4.12 out 4.22 reuse 98% first8 23.21 excess 134.0 | win 1.3s busy 73% (<50: 17%) main 78% proc 79%
+   tW40t: rc 0 15:24:23 start/end_mC 35000/35500 ram_kB 9012036
+      tW40t: rc 0 tg128 114.394347 | bar/graph 850 | n 128 wall 8.45 ub 4.29 comp 4.15 rec 3.54 fsub 0.11 subm 14.0 sync 4.06 out 4.16 reuse 98% first8 22.69 excess 126.9 | win 1.3s busy 73% (<50: 15%) main 78% proc 78%
+   tW96t: rc 0 15:25:04 start/end_mC 35000/35500 ram_kB 9042636
+      tW96t: rc 0 tg128 114.113359 | bar/graph 861 | n 128 wall 8.51 ub 4.28 comp 4.14 rec 3.51 fsub 0.10 subm 14.0 sync 4.13 out 4.23 reuse 98% first8 24.07 excess 135.7 | win 1.3s busy 72% (<50: 20%) main 79% proc 80%
+   tW400t: rc 0 15:25:46 start/end_mC 35000/35375 ram_kB 9003088
+      tW400t: rc 0 tg128 109.732462 | bar/graph 862 | n 128 wall 8.51 ub 4.32 comp 4.18 rec 3.55 fsub 0.13 subm 15.0 sync 4.08 out 4.18 reuse 98% first8 29.71 excess 193.6 | win 1.3s busy 72% (<50: 18%) main 80% proc 80%
+   tWXt: rc 0 15:26:28 start/end_mC 35000/35625 ram_kB 9027080
+      tWXt: rc 0 tg128 93.517870 | bar/graph 865 | n 127 wall 8.79 ub 4.30 comp 4.17 rec 3.55 fsub 0.42 subm 15.0 sync 4.39 out 4.50 reuse 99% first8 39.14 excess 251.8 | win 1.4s busy 69% (<50: 21%) main 79% proc 79%
+TIMING H504 (VIOLA_TIMING tg128, medians): bar/graph G 893 W40 850 W96 861 W400 862 WX 865 | wall/rec/sync ms G 8.60/3.60/4.12 W400 8.51/3.55/4.08 WX 8.79/3.55/4.39
+CHAT H504 n128 (-b/-ub 256, 8A, gfx BAR2): plain I  -> none  (n/a) | MA mix24 M  -> none  (n/a) | MA gap n/a
+HEADLINE H504 graph_optimize window: T PASS | F/C mism 108404/0/478090/0 | gate W40 exact W96 exact W400 exact WX exact | tg128 G 117.49 | W40 117.41 (-0.07%) W96 117.35 (-0.12%) W400 110.91 (-5.60%) WX 88.72 (-24.49%) | best none | bar/graph G 893 W40 850 W96 861 W400 862 WX 865 | sets G 1020 WX 960 depth 1846 | disp G 1277 WX 1256 | chat I  ->  M  ->  | target 150
+   w12 known-answer T/P/O g40 chain env after: 128/128 exact OK
+TELEMETRY T start/peak 36/67.2 C | clk min/median/max 500/500/2350 MHz | fan 255
+[gpu end] 15:26:30, fans: 2 216
+[gpu rc 0] 15:26:31, fans: 2 177

@@ -1,0 +1,123 @@
+#version 460
+// H300 gen_qpx_v1.py (by obl1vn), agent gemm, GPL-3.0: variant R = 128 values per thread loaded ONCE (registers), partner-group amax via LDS (WG = 32 m x 2 groups), outputs == cases/int1_v1/q14/quant.comp
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint XF2[29589504]; };
+float xf(uint f, uint m) { const vec2 h = unpackHalf2x16(XF2[(f >> 1u) * 4128u + m]); return (f & 1u) == 0u ? h.x : h.y; }
+layout(std140, binding = 1) uniform B1 { vec4 DUMMY; };
+layout(std430, binding = 2) writeonly buffer B2 { int X3D[15257088]; float SX[462336]; };
+shared float PAM[64];
+void main() {
+    const uint t = gl_LocalInvocationID.x, wg = gl_WorkGroupID.x;
+    const uint mb = wg % 129u, gp = wg / 129u;
+    if (mb >= 128u) return;   // workgroup-uniform (pad rows m >= 4096 are never written, as in cur)
+    const uint m = mb * 32u + (t & 31u), g = gp * 2u + (t >> 5u);
+    const uint base = g * 128u * 4128u + m;
+    uint alo = 0u, ahi = 0u;
+    const uint u0 = XF2[(g * 64u + 0u) * 4128u + m]; alo = max(alo, u0 & 0x7fffu); ahi = max(ahi, (u0 >> 16u) & 0x7fffu);
+    const uint u1 = XF2[(g * 64u + 1u) * 4128u + m]; alo = max(alo, u1 & 0x7fffu); ahi = max(ahi, (u1 >> 16u) & 0x7fffu);
+    const uint u2 = XF2[(g * 64u + 2u) * 4128u + m]; alo = max(alo, u2 & 0x7fffu); ahi = max(ahi, (u2 >> 16u) & 0x7fffu);
+    const uint u3 = XF2[(g * 64u + 3u) * 4128u + m]; alo = max(alo, u3 & 0x7fffu); ahi = max(ahi, (u3 >> 16u) & 0x7fffu);
+    const uint u4 = XF2[(g * 64u + 4u) * 4128u + m]; alo = max(alo, u4 & 0x7fffu); ahi = max(ahi, (u4 >> 16u) & 0x7fffu);
+    const uint u5 = XF2[(g * 64u + 5u) * 4128u + m]; alo = max(alo, u5 & 0x7fffu); ahi = max(ahi, (u5 >> 16u) & 0x7fffu);
+    const uint u6 = XF2[(g * 64u + 6u) * 4128u + m]; alo = max(alo, u6 & 0x7fffu); ahi = max(ahi, (u6 >> 16u) & 0x7fffu);
+    const uint u7 = XF2[(g * 64u + 7u) * 4128u + m]; alo = max(alo, u7 & 0x7fffu); ahi = max(ahi, (u7 >> 16u) & 0x7fffu);
+    const uint u8 = XF2[(g * 64u + 8u) * 4128u + m]; alo = max(alo, u8 & 0x7fffu); ahi = max(ahi, (u8 >> 16u) & 0x7fffu);
+    const uint u9 = XF2[(g * 64u + 9u) * 4128u + m]; alo = max(alo, u9 & 0x7fffu); ahi = max(ahi, (u9 >> 16u) & 0x7fffu);
+    const uint u10 = XF2[(g * 64u + 10u) * 4128u + m]; alo = max(alo, u10 & 0x7fffu); ahi = max(ahi, (u10 >> 16u) & 0x7fffu);
+    const uint u11 = XF2[(g * 64u + 11u) * 4128u + m]; alo = max(alo, u11 & 0x7fffu); ahi = max(ahi, (u11 >> 16u) & 0x7fffu);
+    const uint u12 = XF2[(g * 64u + 12u) * 4128u + m]; alo = max(alo, u12 & 0x7fffu); ahi = max(ahi, (u12 >> 16u) & 0x7fffu);
+    const uint u13 = XF2[(g * 64u + 13u) * 4128u + m]; alo = max(alo, u13 & 0x7fffu); ahi = max(ahi, (u13 >> 16u) & 0x7fffu);
+    const uint u14 = XF2[(g * 64u + 14u) * 4128u + m]; alo = max(alo, u14 & 0x7fffu); ahi = max(ahi, (u14 >> 16u) & 0x7fffu);
+    const uint u15 = XF2[(g * 64u + 15u) * 4128u + m]; alo = max(alo, u15 & 0x7fffu); ahi = max(ahi, (u15 >> 16u) & 0x7fffu);
+    const uint u16 = XF2[(g * 64u + 16u) * 4128u + m]; alo = max(alo, u16 & 0x7fffu); ahi = max(ahi, (u16 >> 16u) & 0x7fffu);
+    const uint u17 = XF2[(g * 64u + 17u) * 4128u + m]; alo = max(alo, u17 & 0x7fffu); ahi = max(ahi, (u17 >> 16u) & 0x7fffu);
+    const uint u18 = XF2[(g * 64u + 18u) * 4128u + m]; alo = max(alo, u18 & 0x7fffu); ahi = max(ahi, (u18 >> 16u) & 0x7fffu);
+    const uint u19 = XF2[(g * 64u + 19u) * 4128u + m]; alo = max(alo, u19 & 0x7fffu); ahi = max(ahi, (u19 >> 16u) & 0x7fffu);
+    const uint u20 = XF2[(g * 64u + 20u) * 4128u + m]; alo = max(alo, u20 & 0x7fffu); ahi = max(ahi, (u20 >> 16u) & 0x7fffu);
+    const uint u21 = XF2[(g * 64u + 21u) * 4128u + m]; alo = max(alo, u21 & 0x7fffu); ahi = max(ahi, (u21 >> 16u) & 0x7fffu);
+    const uint u22 = XF2[(g * 64u + 22u) * 4128u + m]; alo = max(alo, u22 & 0x7fffu); ahi = max(ahi, (u22 >> 16u) & 0x7fffu);
+    const uint u23 = XF2[(g * 64u + 23u) * 4128u + m]; alo = max(alo, u23 & 0x7fffu); ahi = max(ahi, (u23 >> 16u) & 0x7fffu);
+    const uint u24 = XF2[(g * 64u + 24u) * 4128u + m]; alo = max(alo, u24 & 0x7fffu); ahi = max(ahi, (u24 >> 16u) & 0x7fffu);
+    const uint u25 = XF2[(g * 64u + 25u) * 4128u + m]; alo = max(alo, u25 & 0x7fffu); ahi = max(ahi, (u25 >> 16u) & 0x7fffu);
+    const uint u26 = XF2[(g * 64u + 26u) * 4128u + m]; alo = max(alo, u26 & 0x7fffu); ahi = max(ahi, (u26 >> 16u) & 0x7fffu);
+    const uint u27 = XF2[(g * 64u + 27u) * 4128u + m]; alo = max(alo, u27 & 0x7fffu); ahi = max(ahi, (u27 >> 16u) & 0x7fffu);
+    const uint u28 = XF2[(g * 64u + 28u) * 4128u + m]; alo = max(alo, u28 & 0x7fffu); ahi = max(ahi, (u28 >> 16u) & 0x7fffu);
+    const uint u29 = XF2[(g * 64u + 29u) * 4128u + m]; alo = max(alo, u29 & 0x7fffu); ahi = max(ahi, (u29 >> 16u) & 0x7fffu);
+    const uint u30 = XF2[(g * 64u + 30u) * 4128u + m]; alo = max(alo, u30 & 0x7fffu); ahi = max(ahi, (u30 >> 16u) & 0x7fffu);
+    const uint u31 = XF2[(g * 64u + 31u) * 4128u + m]; alo = max(alo, u31 & 0x7fffu); ahi = max(ahi, (u31 >> 16u) & 0x7fffu);
+    const uint u32 = XF2[(g * 64u + 32u) * 4128u + m]; alo = max(alo, u32 & 0x7fffu); ahi = max(ahi, (u32 >> 16u) & 0x7fffu);
+    const uint u33 = XF2[(g * 64u + 33u) * 4128u + m]; alo = max(alo, u33 & 0x7fffu); ahi = max(ahi, (u33 >> 16u) & 0x7fffu);
+    const uint u34 = XF2[(g * 64u + 34u) * 4128u + m]; alo = max(alo, u34 & 0x7fffu); ahi = max(ahi, (u34 >> 16u) & 0x7fffu);
+    const uint u35 = XF2[(g * 64u + 35u) * 4128u + m]; alo = max(alo, u35 & 0x7fffu); ahi = max(ahi, (u35 >> 16u) & 0x7fffu);
+    const uint u36 = XF2[(g * 64u + 36u) * 4128u + m]; alo = max(alo, u36 & 0x7fffu); ahi = max(ahi, (u36 >> 16u) & 0x7fffu);
+    const uint u37 = XF2[(g * 64u + 37u) * 4128u + m]; alo = max(alo, u37 & 0x7fffu); ahi = max(ahi, (u37 >> 16u) & 0x7fffu);
+    const uint u38 = XF2[(g * 64u + 38u) * 4128u + m]; alo = max(alo, u38 & 0x7fffu); ahi = max(ahi, (u38 >> 16u) & 0x7fffu);
+    const uint u39 = XF2[(g * 64u + 39u) * 4128u + m]; alo = max(alo, u39 & 0x7fffu); ahi = max(ahi, (u39 >> 16u) & 0x7fffu);
+    const uint u40 = XF2[(g * 64u + 40u) * 4128u + m]; alo = max(alo, u40 & 0x7fffu); ahi = max(ahi, (u40 >> 16u) & 0x7fffu);
+    const uint u41 = XF2[(g * 64u + 41u) * 4128u + m]; alo = max(alo, u41 & 0x7fffu); ahi = max(ahi, (u41 >> 16u) & 0x7fffu);
+    const uint u42 = XF2[(g * 64u + 42u) * 4128u + m]; alo = max(alo, u42 & 0x7fffu); ahi = max(ahi, (u42 >> 16u) & 0x7fffu);
+    const uint u43 = XF2[(g * 64u + 43u) * 4128u + m]; alo = max(alo, u43 & 0x7fffu); ahi = max(ahi, (u43 >> 16u) & 0x7fffu);
+    const uint u44 = XF2[(g * 64u + 44u) * 4128u + m]; alo = max(alo, u44 & 0x7fffu); ahi = max(ahi, (u44 >> 16u) & 0x7fffu);
+    const uint u45 = XF2[(g * 64u + 45u) * 4128u + m]; alo = max(alo, u45 & 0x7fffu); ahi = max(ahi, (u45 >> 16u) & 0x7fffu);
+    const uint u46 = XF2[(g * 64u + 46u) * 4128u + m]; alo = max(alo, u46 & 0x7fffu); ahi = max(ahi, (u46 >> 16u) & 0x7fffu);
+    const uint u47 = XF2[(g * 64u + 47u) * 4128u + m]; alo = max(alo, u47 & 0x7fffu); ahi = max(ahi, (u47 >> 16u) & 0x7fffu);
+    const uint u48 = XF2[(g * 64u + 48u) * 4128u + m]; alo = max(alo, u48 & 0x7fffu); ahi = max(ahi, (u48 >> 16u) & 0x7fffu);
+    const uint u49 = XF2[(g * 64u + 49u) * 4128u + m]; alo = max(alo, u49 & 0x7fffu); ahi = max(ahi, (u49 >> 16u) & 0x7fffu);
+    const uint u50 = XF2[(g * 64u + 50u) * 4128u + m]; alo = max(alo, u50 & 0x7fffu); ahi = max(ahi, (u50 >> 16u) & 0x7fffu);
+    const uint u51 = XF2[(g * 64u + 51u) * 4128u + m]; alo = max(alo, u51 & 0x7fffu); ahi = max(ahi, (u51 >> 16u) & 0x7fffu);
+    const uint u52 = XF2[(g * 64u + 52u) * 4128u + m]; alo = max(alo, u52 & 0x7fffu); ahi = max(ahi, (u52 >> 16u) & 0x7fffu);
+    const uint u53 = XF2[(g * 64u + 53u) * 4128u + m]; alo = max(alo, u53 & 0x7fffu); ahi = max(ahi, (u53 >> 16u) & 0x7fffu);
+    const uint u54 = XF2[(g * 64u + 54u) * 4128u + m]; alo = max(alo, u54 & 0x7fffu); ahi = max(ahi, (u54 >> 16u) & 0x7fffu);
+    const uint u55 = XF2[(g * 64u + 55u) * 4128u + m]; alo = max(alo, u55 & 0x7fffu); ahi = max(ahi, (u55 >> 16u) & 0x7fffu);
+    const uint u56 = XF2[(g * 64u + 56u) * 4128u + m]; alo = max(alo, u56 & 0x7fffu); ahi = max(ahi, (u56 >> 16u) & 0x7fffu);
+    const uint u57 = XF2[(g * 64u + 57u) * 4128u + m]; alo = max(alo, u57 & 0x7fffu); ahi = max(ahi, (u57 >> 16u) & 0x7fffu);
+    const uint u58 = XF2[(g * 64u + 58u) * 4128u + m]; alo = max(alo, u58 & 0x7fffu); ahi = max(ahi, (u58 >> 16u) & 0x7fffu);
+    const uint u59 = XF2[(g * 64u + 59u) * 4128u + m]; alo = max(alo, u59 & 0x7fffu); ahi = max(ahi, (u59 >> 16u) & 0x7fffu);
+    const uint u60 = XF2[(g * 64u + 60u) * 4128u + m]; alo = max(alo, u60 & 0x7fffu); ahi = max(ahi, (u60 >> 16u) & 0x7fffu);
+    const uint u61 = XF2[(g * 64u + 61u) * 4128u + m]; alo = max(alo, u61 & 0x7fffu); ahi = max(ahi, (u61 >> 16u) & 0x7fffu);
+    const uint u62 = XF2[(g * 64u + 62u) * 4128u + m]; alo = max(alo, u62 & 0x7fffu); ahi = max(ahi, (u62 >> 16u) & 0x7fffu);
+    const uint u63 = XF2[(g * 64u + 63u) * 4128u + m]; alo = max(alo, u63 & 0x7fffu); ahi = max(ahi, (u63 >> 16u) & 0x7fffu);
+    float amax = unpackHalf2x16(max(alo, ahi)).x;   // |x| bits of finite fp16 order like |x|; the fp16->fp32 convert is monotonic -> == max over the floats
+    memoryBarrierShared();
+    PAM[t] = amax;
+    memoryBarrierShared();
+    barrier();
+    amax = max(amax, PAM[t ^ 32u]);
+    const float d = unpackHalf2x16(packHalf2x16(vec2(amax / 127.0, 0.0))).x;
+    const float inv = d > 0.0 ? 1.0 / d : 0.0;
+    const uint xb = (g * 129u + m / 32u) * 352u + (m % 32u);
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u0), unpackHalf2x16(u1)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 0u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u2), unpackHalf2x16(u3)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 0u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u4), unpackHalf2x16(u5)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 0u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u6), unpackHalf2x16(u7)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 1u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u8), unpackHalf2x16(u9)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 1u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u10), unpackHalf2x16(u11)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 1u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u12), unpackHalf2x16(u13)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 2u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u14), unpackHalf2x16(u15)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 2u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u16), unpackHalf2x16(u17)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 2u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u18), unpackHalf2x16(u19)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 3u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u20), unpackHalf2x16(u21)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 3u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u22), unpackHalf2x16(u23)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 3u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u24), unpackHalf2x16(u25)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 4u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u26), unpackHalf2x16(u27)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 4u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u28), unpackHalf2x16(u29)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 4u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u30), unpackHalf2x16(u31)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 5u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u32), unpackHalf2x16(u33)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 5u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u34), unpackHalf2x16(u35)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 5u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u36), unpackHalf2x16(u37)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 6u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u38), unpackHalf2x16(u39)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 6u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u40), unpackHalf2x16(u41)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 6u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u42), unpackHalf2x16(u43)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 7u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u44), unpackHalf2x16(u45)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 7u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u46), unpackHalf2x16(u47)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 7u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u48), unpackHalf2x16(u49)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 8u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u50), unpackHalf2x16(u51)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 8u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u52), unpackHalf2x16(u53)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 8u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u54), unpackHalf2x16(u55)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 9u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u56), unpackHalf2x16(u57)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 9u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u58), unpackHalf2x16(u59)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 9u * 32u) * 3u + 2u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u60), unpackHalf2x16(u61)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 10u * 32u) * 3u + 0u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    { const ivec4 q = ivec4(clamp(roundEven(vec4(unpackHalf2x16(u62), unpackHalf2x16(u63)) * inv), -127.0, 127.0)) & 255; X3D[(xb + 10u * 32u) * 3u + 1u] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24); }
+    X3D[((g * 129u + m / 32u) * 352u + (m % 32u) + 320u) * 3u + 2u] = 0;   // pad dword d = 32 (12-MAC triple 10, z)
+    SX[g * 4128u + m] = d;
+}

@@ -1,0 +1,19 @@
+#version 460
+// idmark.comp (H748, agent gemm, by obl1vn, GPL-3.0): reversible in-place marking of MUL_MAT_ID ids for the viola xm2 hybrid.
+//   mode 0: ids of big experts (VM[id] >= T) |= 1<<30 -> the stock count_experts / mul_mm_id ignore them (uint id - base >= n_experts, never -1).
+//   mode 1: restore (id & 0x3FFFFFFF). Original ids are < E <= 4096, so bit 30 is free.
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) buffer A { int ID[]; };
+layout(std430, binding = 1) restrict readonly buffer B { int VM[]; };
+layout(push_constant) uniform PC { int nused; int ntok; int idoff; int ids1; int T; int mode; int E; int p7; int p8; int p9; int p10; int p11; int p12; int p13; int p14; int p15; } pc;
+void main() {
+    const int i = int(gl_GlobalInvocationID.x);
+    if (i >= pc.nused * pc.ntok) return;
+    const int tk = i / pc.nused, s = i - tk * pc.nused, x = pc.idoff + tk * pc.ids1 + s;
+    const int v = ID[x];
+    if (pc.mode == 0) {
+        if (v >= 0 && v < pc.E && VM[v] >= pc.T) ID[x] = v | 0x40000000;
+    } else {
+        if (v >= 0x40000000) ID[x] = v & 0x3FFFFFFF;
+    }
+}

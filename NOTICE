@@ -1,0 +1,15 @@
+ps5-ai-kernels
+Copyright (c) 2026 obl1vn
+Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+This project builds on the work below. Their copyright and permission notices
+stay with any of their code that is included here.
+
+mesa_viola_support (https://github.com/Borchev/mesa_viola_support)
+  MIT License. Copyright (c) 2026 Borchev
+
+llama.cpp and ggml (https://github.com/ggml-org/llama.cpp)
+  MIT License. Copyright (c) 2023-2026 The ggml authors
+
+Mesa (https://www.mesa3d.org/)
+  Mostly MIT License. See the licence header in each file.

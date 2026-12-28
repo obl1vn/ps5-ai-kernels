@@ -1,0 +1,270 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+#ifdef VIOLA_DX
+#if VIOLA_DX == 2
+#extension GL_KHR_shader_subgroup_shuffle : require
+#endif
+#endif
+
+#include "mul_mat_vec_base.glsl"
+
+#ifdef VIOLA_DX
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;   // H575 viola dx: one wave64
+#else
+layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+#endif
+// H512 viola iqf2 (by obl1vn, GPL-3.0): bit0 = read the grid from the storage buffer, skip the per-workgroup LDS copy (exact); 8 = no grid (POISON diag)
+layout (constant_id = 3) const uint VIOLA_IQF = 0;   // H512
+uint viola_g3s(const uint x) { if ((VIOLA_IQF & 8u) != 0u) { return (x * 16843009u); } return ((VIOLA_IQF & 1u) != 0u) ? iq_grid[IQ3S_GRID_OFFSET / 4 + x] : iq3s_grid[x]; }   // H512
+
+FLOAT_TYPE temp[NUM_COLS][NUM_ROWS];
+
+// invocations per superblock. with many columns, 8 invocations need too many
+// registers and spill, so use 16 to halve the per-invocation B working set
+const uint TPB = NUM_COLS <= 4 ? 8 : 16;
+const uint NL  = 32 / TPB; // l steps per invocation
+
+void calc_superblock(const uint a_offset, const uint b_offset, const uint itid, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows) {
+    const uint ib32 = itid / (TPB / 8);
+    const uint l0   = (itid % (TPB / 8)) * NL;
+    const uint y_idx = i * QUANT_K + 32 * ib32;
+
+    uint ibi = a_offset + first_row * num_blocks_per_row + i;
+    [[unroll]] for (uint n = 0; n < num_rows; ++n) {
+        const float d = float(data_a[ibi].d);
+        const uint scale = (data_a[ibi].scales[ib32/2] >> (4 * (ib32 & 1))) & 0xF;
+        const float dscale = d * (1 + 2 * scale);
+        const uint qh = data_a[ibi].qh[ib32];
+        [[unroll]] for (uint ll = 0; ll < NL; ++ll) {
+            const uint l = l0 + ll;
+            const u8vec2 qs = unpack8(uint32_t(data_a_packed16[ibi].qs[4 * ib32 + l])).xy; // vec4 used due to #12147
+            const uint sign = data_a[ibi].signs[4 * ib32 + l];
+            const vec4 grid0 = vec4(unpack8(viola_g3s(qs.x | ((qh << (8 - 2*l)) & 0x100))));   // H512
+            const vec4 grid1 = vec4(unpack8(viola_g3s(qs.y | ((qh << (7 - 2*l)) & 0x100))));   // H512
+
+            [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+                const vec4 b0 = vec4(data_b_v4[(j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 0]);
+                const vec4 b4 = vec4(data_b_v4[(j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 1]);
+
+                const FLOAT_TYPE sum =
+                      fma(FLOAT_TYPE(b0.x), FLOAT_TYPE((sign &   1) != 0 ? -grid0.x : grid0.x),
+                      fma(FLOAT_TYPE(b0.y), FLOAT_TYPE((sign &   2) != 0 ? -grid0.y : grid0.y),
+                      fma(FLOAT_TYPE(b0.z), FLOAT_TYPE((sign &   4) != 0 ? -grid0.z : grid0.z),
+                      fma(FLOAT_TYPE(b0.w), FLOAT_TYPE((sign &   8) != 0 ? -grid0.w : grid0.w),
+                      fma(FLOAT_TYPE(b4.x), FLOAT_TYPE((sign &  16) != 0 ? -grid1.x : grid1.x),
+                      fma(FLOAT_TYPE(b4.y), FLOAT_TYPE((sign &  32) != 0 ? -grid1.y : grid1.y),
+                      fma(FLOAT_TYPE(b4.z), FLOAT_TYPE((sign &  64) != 0 ? -grid1.z : grid1.z),
+                      fma(FLOAT_TYPE(b4.w), FLOAT_TYPE((sign & 128) != 0 ? -grid1.w : grid1.w),
+                      FLOAT_TYPE(0.0)))))))));
+
+                temp[j][n] = fma(dscale, sum, temp[j][n]);
+            }
+        }
+        ibi += num_blocks_per_row;
+    }
+}
+
+#ifdef VIOLA_DX
+// H575 viola dx (agent gemm, by obl1vn, GPL-3.0): bitwise all-lanes iq3_s dmmv_id for k = 512, see qw4/h575/gen_dx_v1.py.
+#if VIOLA_DX == 1
+shared FLOAT_TYPE viola_dxs[NUM_ROWS * 64];
+#elif VIOLA_DX != 2
+#error VIOLA_DX must be 1 or 2
+#endif
+#if defined(VIOLA_DXR) && VIOLA_DX != 1
+#error VIOLA_DXR needs VIOLA_DX=1
+#endif
+void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+    uint a_offset, b_offset, d_offset;
+    get_offsets(a_offset, b_offset, d_offset);
+
+    const uint num_blocks_per_row = VIOLA_NBPR(p.ncols / QUANT_K); // H414 viola zskip
+    const uint tid = gl_LocalInvocationID.x;
+    const FLOAT_TYPE vz = FLOAT_TYPE(uintBitsToFloat(p.ncols & 0x80000000u));   // H575: opaque +0 accumulator start (H563 rule)
+
+    [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+        [[unroll]] for (uint i = 0; i < NUM_ROWS; ++i) {
+            temp[j][i] = vz;
+        }
+    }
+
+    if (num_blocks_per_row == 2u && NUM_COLS == 1) {
+        // phase 1: lane (sb, ib32, l) -> stock inner sum of l-step l of superblock sb, every row
+        const uint sb   = tid >> 5;
+        const uint ib32 = (tid >> 2) & 7u;
+        const uint l    = tid & 3u;
+        const uint y_idx = sb * QUANT_K + 32 * ib32;
+        const vec4 b0 = vec4(data_b_v4[(b_offset + y_idx) / 4 + 2*l + 0]);
+        const vec4 b4 = vec4(data_b_v4[(b_offset + y_idx) / 4 + 2*l + 1]);
+#if VIOLA_DX == 2
+        FLOAT_TYPE sv[NUM_ROWS];
+#endif
+        [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
+#if VIOLA_DX == 2
+            sv[n] = vz;
+#endif
+            if (n < num_rows) {
+            const uint ibi = a_offset + (first_row + n) * 2u + sb;
+            const uint qh = data_a[ibi].qh[ib32];
+            const u8vec2 qs = unpack8(uint32_t(data_a_packed16[ibi].qs[4 * ib32 + l])).xy; // vec4 used due to #12147
+            const uint sign = data_a[ibi].signs[4 * ib32 + l];
+            const vec4 grid0 = vec4(unpack8(viola_g3s(qs.x | ((qh << (8 - 2*l)) & 0x100))));   // H512
+            const vec4 grid1 = vec4(unpack8(viola_g3s(qs.y | ((qh << (7 - 2*l)) & 0x100))));   // H512
+            const FLOAT_TYPE sum =
+            fma(FLOAT_TYPE(b0.x), FLOAT_TYPE((sign &   1) != 0 ? -grid0.x : grid0.x),
+            fma(FLOAT_TYPE(b0.y), FLOAT_TYPE((sign &   2) != 0 ? -grid0.y : grid0.y),
+            fma(FLOAT_TYPE(b0.z), FLOAT_TYPE((sign &   4) != 0 ? -grid0.z : grid0.z),
+            fma(FLOAT_TYPE(b0.w), FLOAT_TYPE((sign &   8) != 0 ? -grid0.w : grid0.w),
+            fma(FLOAT_TYPE(b4.x), FLOAT_TYPE((sign &  16) != 0 ? -grid1.x : grid1.x),
+            fma(FLOAT_TYPE(b4.y), FLOAT_TYPE((sign &  32) != 0 ? -grid1.y : grid1.y),
+            fma(FLOAT_TYPE(b4.z), FLOAT_TYPE((sign &  64) != 0 ? -grid1.z : grid1.z),
+            fma(FLOAT_TYPE(b4.w), FLOAT_TYPE((sign & 128) != 0 ? -grid1.w : grid1.w),
+            FLOAT_TYPE(0.0)))))))));
+#if VIOLA_DX == 1
+            viola_dxs[n * 64u + tid] = sum;
+#else
+            sv[n] = sum;
+#endif
+            }
+        }
+#if VIOLA_DX == 1
+        barrier();
+#endif
+        // phase 2: stock owner lane (osb*8 + oib in 16-lane block ob) folds its 4 sums in stock order
+        const uint ob  = tid >> 4;
+        const uint osb = (tid >> 3) & 1u;
+        const uint oib = tid & 7u;
+#ifdef VIOLA_DXR
+        [[unroll]] for (uint k = 0; k < (NUM_ROWS + 3u) / 4u; ++k) {
+            const uint n = 4u * k + ob;
+            FLOAT_TYPE t = vz;
+            if (n < num_rows) {
+                const uint ibi = a_offset + (first_row + n) * 2u + osb;
+                const float d = float(data_a[ibi].d);
+                const uint scale = (data_a[ibi].scales[oib/2] >> (4 * (oib & 1))) & 0xF;
+                const float dscale = d * (1 + 2 * scale);
+                [[unroll]] for (uint ll = 0; ll < 4u; ++ll) {
+                    t = fma(dscale, viola_dxs[n * 64u + osb * 32u + oib * 4u + ll], t);
+                }
+            }
+            [[unroll]] for (uint mm = 0; mm < 4u; ++mm) {
+                if (4u * k + mm < NUM_ROWS && ob == mm) {
+                    temp[0][4u * k + mm] = t;
+                }
+            }
+        }
+#else
+        [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
+#if VIOLA_DX == 2
+            const FLOAT_TYPE g0 = subgroupShuffle(sv[n], osb * 32u + oib * 4u + 0u);
+            const FLOAT_TYPE g1 = subgroupShuffle(sv[n], osb * 32u + oib * 4u + 1u);
+            const FLOAT_TYPE g2 = subgroupShuffle(sv[n], osb * 32u + oib * 4u + 2u);
+            const FLOAT_TYPE g3 = subgroupShuffle(sv[n], osb * 32u + oib * 4u + 3u);
+#endif
+            if (n < num_rows && ob == 0u) {
+                const uint ibi = a_offset + (first_row + n) * 2u + osb;
+                const float d = float(data_a[ibi].d);
+                const uint scale = (data_a[ibi].scales[oib/2] >> (4 * (oib & 1))) & 0xF;
+                const float dscale = d * (1 + 2 * scale);
+                FLOAT_TYPE t = temp[0][n];
+#if VIOLA_DX == 1
+                [[unroll]] for (uint ll = 0; ll < 4u; ++ll) {
+                    t = fma(dscale, viola_dxs[n * 64u + osb * 32u + oib * 4u + ll], t);
+                }
+#else
+                t = fma(dscale, g0, t);
+                t = fma(dscale, g1, t);
+                t = fma(dscale, g2, t);
+                t = fma(dscale, g3, t);
+#endif
+                temp[0][n] = t;
+            }
+        }
+#endif
+    } else {
+        // other shapes: stock loop (opaque +0 start = H562 RZ, bitwise)
+        const uint blocks_per_wg = gl_WorkGroupSize.x/TPB;
+        const uint itid = tid % TPB;
+        const uint ix = tid / TPB;
+        [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
+            calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows);
+    }
+
+    reduce_result(temp, d_offset, first_row, num_rows, tid);
+}
+
+#else
+void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+    uint a_offset, b_offset, d_offset;
+    get_offsets(a_offset, b_offset, d_offset);
+
+    const uint num_blocks_per_row = VIOLA_NBPR(p.ncols / QUANT_K); // H414 viola zskip
+
+    // TPB invocations are used to process each block
+    const uint blocks_per_wg = gl_WorkGroupSize.x/TPB;
+    const uint tid = gl_LocalInvocationID.x;
+    const uint itid = tid % TPB;
+    const uint ix = tid / TPB;
+
+    [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+        [[unroll]] for (uint i = 0; i < NUM_ROWS; ++i) {
+            temp[j][i] = FLOAT_TYPE(0);
+        }
+    }
+
+    [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
+        calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows);
+
+    reduce_result(temp, d_offset, first_row, num_rows, tid);
+}
+
+#endif
+void main() {
+    const uint first_row = NUM_ROWS * (VIOLA_WGX);   // H662
+
+    if ((VIOLA_IQF & 1u) == 0u) { init_iq_shmem(gl_WorkGroupSize); }   // H512
+
+    // do NUM_ROWS at a time, unless there aren't enough remaining rows
+    if (first_row + NUM_ROWS <= p.stride_d) {
+        compute_outputs(first_row, NUM_ROWS);
+    } else {
+        if (first_row >= p.stride_d) {
+            return;
+        }
+        compute_outputs(first_row, p.stride_d - first_row);
+    }
+}
+
+#ifdef MUL_MAT_ID
+// H666 viola dedup (agent gemm, by obl1vn, GPL-3.0): GGML_VK_VIOLA_GV=3 (p.expert_i1 = 0xC0000000 | n_tokens; grid x row group, y slot,
+//   z token). The WG of the first (token, slot) pair with expert e runs the stock body for every later pair with the same expert; later WGs exit.
+#undef main
+void h666_dedup() {
+    const uint t = gl_WorkGroupID.z, s = gl_WorkGroupID.y, nt = p.expert_i1 & 0x3fffffffu;
+    const int e = data_ids[s + t * p.nbi1];
+    if (e >= 0) {
+        for (uint t2 = 0u; t2 < t; ++t2) {
+            for (uint s2 = 0u; s2 < p.nei0; ++s2) {
+                if (data_ids[s2 + t2 * p.nbi1] == e) { return; }
+            }
+        }
+    }
+    h666_t = t; h666_s = s;
+    h666_body();
+    if (e < 0) { return; }
+    for (uint t2 = t + 1u; t2 < nt; ++t2) {
+        for (uint s2 = 0u; s2 < p.nei0; ++s2) {
+            if (data_ids[s2 + t2 * p.nbi1] == e) {
+                barrier();
+                h666_t = t2; h666_s = s2;
+                h666_body();
+                break;
+            }
+        }
+    }
+}
+void main(){   // H666
+    if (h662_mode() == 3u) { h666_dedup(); return; }
+    h666_body();
+}
+#endif

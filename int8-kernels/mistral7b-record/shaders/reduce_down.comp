@@ -1,0 +1,16 @@
+#version 460
+// red_v4 residual in place: H += sum of 4 fp16 split-K partials (row pairs), MP=4128 (gen_chain_v6.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) buffer B0 { vec4 R4[]; };
+layout(std140, binding = 1) uniform B1 { vec4 DUMMY; };
+layout(std430, binding = 2) readonly buffer B2 { uvec4 P4[]; };
+void main() {
+    const uint i = gl_GlobalInvocationID.x;
+    if (i >= 4227072u) return;
+    const uint f = (4u * i) / 4128u, m0 = (4u * i) % 4128u, hi = f & 1u, pi = ((f >> 1u) * 4128u + m0) / 4u;
+    vec4 s = vec4(0.0);
+    for (uint ks = 0u; ks < 4u; ks++) { const uvec4 q = P4[ks * 2113536u + pi];
+        const vec2 a = unpackHalf2x16(q.x), b = unpackHalf2x16(q.y), c = unpackHalf2x16(q.z), d = unpackHalf2x16(q.w);
+        s += hi == 0u ? vec4(a.x, b.x, c.x, d.x) : vec4(a.y, b.y, c.y, d.y); }
+    R4[i] = R4[i] + s;
+}

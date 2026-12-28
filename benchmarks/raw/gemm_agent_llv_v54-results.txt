@@ -1,0 +1,56 @@
+##### llv_kit_v54 (H441 = Q KLD c1024 qB qBb q2 q1 qP qP2, P pp4096 K K2 KP K2P + tg64 K KP, F profile ub2048) Mon Dec  7 05:11:15 IST 2026
+   build-v35: -rwxr-xr-x  1 ps5 ps5    12632 Dec  7 05:14 llama-perplexity -rwxr-xr-x  1 ps5 ps5    12624 Dec  7 05:14 llama-server -rwxr-xr-x  1 ps5 ps5  1884296 Dec  7 05:15 test-backend-ops 
+   checks OK: src_v35 (H441, src_v34 untouched) + build-v35 marks, llv_gpu_v50 made, HYB gguf, free 51776 MiB
+   [lock got] 05:15:08 sensors 48125 NA, RAM avail 8929124 kB, guard 92 C, bin ~/bench/llama-v111/build-v35/bin
+   w12 known-answer T/P/O g40 chain env before: 128/128 exact OK
+2026-12-07 05:15:10 gemmLLV54 max: pwm1_enable=1 pwm1=255
+   [precool] fans 1 255, start temps 48125 NA at 05:15:10, waiting 90 s
+   [precool] done 05:16:40, temps 36875 NA
+   -- phase Q 05:16:40 (trip budget reset, max 4)
+   qB: rc 143 05:17:21 start/end_mC 36875/36375 ram_kB 9041756
+      qB (K -b 1024 -ub 1024): base PPL n/a | n_seq=1 | ours  mmid  
+   qBb: rc 143 05:18:00 start/end_mC 36375/36375 ram_kB 9072852
+      qBb (K -b 1024 -ub 1024): KLD n/a top1 n/a% PPL n/a (n/a) | n_seq=1 outmax  ple 0 | ours  mmid  
+   q2: rc 143 05:18:39 start/end_mC 36375/36375 ram_kB 9289340
+      q2 (K2 -b 2048 -ub 2048): KLD n/a top1 n/a% PPL n/a (n/a) | n_seq=2 outmax 1024 ple 0 | ours  mmid  
+   q1: rc 143 05:19:17 start/end_mC 36375/36000 ram_kB 9331768
+      q1 (K1s -b 2048 -ub 1024): KLD n/a top1 n/a% PPL n/a (n/a) | n_seq=2 outmax 1024 ple 0 | ours  mmid  
+   qP: rc 143 05:19:55 start/end_mC 35875/36000 ram_kB 9059620
+      qP (KP -b 1024 -ub 1024): KLD n/a top1 n/a% PPL n/a (n/a) | n_seq=1 outmax  ple 1 | ours  mmid  
+   qP2: rc 143 05:20:34 start/end_mC 36125/36000 ram_kB 9313672
+      qP2 (K2P -b 2048 -ub 2048): KLD n/a top1 n/a% PPL n/a (n/a) | n_seq=2 outmax 1024 ple 1 | ours  mmid  
+GATE H441 KLD c1024 vs base ub1024 (<= 0.005, |dPPL| <= 1.5 %): K2 na (n/a, ctrl b2048/ub1024 n/a, repeat n/a) | KP na (n/a) | K2P fail (n/a)
+      MEMWD: 05:19:55 MemAvailable 1430748 kB -> TERM 1138857 05:20:33 MemAvailable 1173436 kB -> TERM 1144859 
+   -- phase P 05:20:34 (trip budget reset, max 4)
+   pK: rc 0 05:21:24 start/end_mC 36000/42000 ram_kB 9056212
+      pK: pp4096 ub1024 1448.414286 sd 17.768237 | outmax  ple 0 | ours 3952 mmid 1872 
+   pK2: rc 0 05:22:14 start/end_mC 41500/42375 ram_kB 9064844
+      pK2: pp4096 ub2048 1593.239399 sd 10.736275 | outmax 64 ple 0 | ours 1976 mmid 936 
+   pKP: rc 0 05:23:04 start/end_mC 42000/42375 ram_kB 9067188
+      pKP: pp4096 ub1024 1474.743797 sd 13.080923 | outmax  ple 1 | ours 3952 mmid 1872 
+   pK2P: rc 0 05:23:52 start/end_mC 42000/42375 ram_kB 9084200
+      pK2P: pp4096 ub2048 1637.053314 sd 33.337182 | outmax 64 ple 1 | ours 1976 mmid 936 
+   pKb: rc 0 05:24:43 start/end_mC 42250/42625 ram_kB 9066256
+      pKb: pp4096 ub1024 1439.389547 sd 15.214177 | outmax  ple 0 | ours 3952 mmid 1872 
+   pK2b: rc 0 05:25:30 start/end_mC 42375/42625 ram_kB 9075324
+      pK2b: pp4096 ub2048 1658.733599 sd 18.395779 | outmax 64 ple 0 | ours 1976 mmid 936 
+   pK2Pb: rc 0 05:26:18 start/end_mC 42375/42625 ram_kB 9062704
+      pK2Pb: pp4096 ub2048 1649.785076 sd 16.861041 | outmax 64 ple 1 | ours 1976 mmid 936 
+   tK: rc 0 05:26:58 start/end_mC 42000/39000 ram_kB 9049428
+   tKP: rc 0 05:27:37 start/end_mC 39000/38250 ram_kB 9118948
+PP4096 K ub1024 1443.90 | K2 ub2048 1625.99 (+12.61%) gate na | KP 1474.743797 (+2.14%) gate na | K2P 1643.42 (+13.82%) gate fail | tg64 K 102.776132 KP 103.676973 (+0.88%) | best gated K
+   -- phase F 05:27:37 (trip budget reset, max 4)
+   fB: rc 0 05:28:19 start/end_mC 38125/40000 ram_kB 9082104
+PROFILE K2P ub2048 gate fail (per 1024 tok): 491.2 ms (H440 K2 494.9) | MMID 161.8 (160.0) MM 163.5 (161.2) rest 165.9 (173.6) | disp 1081 | max 10134 us/disp FLASH_ATTN_EXT
+      opB    69228 us    24.0 disp MUL_MAT_ID iq2_xs m=512 n=8 k=2048 n_expert=256 batch=2048
+      opB    43841 us    39.5 disp MUL_MAT q8_0 m=260 n=2048 k=8192
+      opB    38366 us    15.0 disp MUL_MAT_ID iq2_s m=512 n=8 k=2048 n_expert=256 batch=2048
+      opB    34351 us    39.5 disp MUL_MAT q8_0 m=8192 n=2048 k=256
+      opB    34303 us    12.0 disp MUL_MAT_ID iq2_s m=2048 n=8 k=512 n_expert=256 batch=2048
+      opB ple: SSM_CONV_SILU 5786 us 15.5 disp | CONT 1009 us 11.0 disp | 
+      MEMWD: 05:19:55 MemAvailable 1430748 kB -> TERM 1138857 05:20:33 MemAvailable 1173436 kB -> TERM 1144859 
+HEADLINE H441 prefill ub2048 KLD gate + PLE ssm_conv: gate K2 na (KLD n/a) KP na (n/a) K2P fail | pp4096 K 1443.90 K2 1625.99 (+12.61%) KP 1474.743797 (+2.14%) K2P 1643.42 (+13.82%) | best gated K (target 3000)
+   w12 known-answer T/P/O g40 chain env after: 128/128 exact OK
+TELEMETRY T start/peak 37/69.9 C | clk min/median/max 500/500/2350 MHz | fan 255
+[gpu end] 05:28:20, fans: 2 216
+[gpu rc 0] 05:28:21, fans: 2 177

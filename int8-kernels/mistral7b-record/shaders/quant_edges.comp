@@ -1,0 +1,14 @@
+#version 460
+// rk_v3 in place G=32 M=4096 K=4096 MP=4128 (gen_rk_v3.py), agent gemm, by obl1vn, GPL-3.0 | H297 gen_int1_v1.py (by obl1vn): X array size for the X3 layout (SX/SSP offsets follow)
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer B0 { int X1[4359168]; float SX[132096]; float SSP[132096]; };
+layout(std140, binding = 1) uniform B1 { vec4 DUMMY; };
+layout(std430, binding = 2) buffer B2 { float UNUSED[]; };
+void main() {
+    const uint m = gl_GlobalInvocationID.x;
+    if (m >= 4096u) return;
+    float t = 0.0;
+    for (uint g = 0u; g < 32u; g++) t += SSP[g * 4128u + m];
+    const float r = inversesqrt(t * 0.000244140625 + 1e-05);
+    for (uint g = 0u; g < 32u; g++) SX[g * 4128u + m] *= r;
+}

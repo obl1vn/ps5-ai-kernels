@@ -1,0 +1,78 @@
+##### llv_kit_v145 (H530 = allocation order: GGML_VIOLA_ALLOC_FIRST puts routed experts into the slow 6 GiB VRAM carve-out, dense + head into GTT; classes B4 | E | E2 (+128 MiB blocks) | D dense-first control; build-v94, B4 env) 2026-12-09 05:49:30
+   checks OK: build-v94 (src_v94 = src_v93 + H530 ggml-alloc order), order known answer 4/4 exact (real libggml-base), rtk regenerated (stock rebuild identical), llv_gpu_v138 assembled, env + parser known answers ok
+   [lock got] 05:49:32 sensors 47500 NA, RAM avail 8866992 kB, guard 92 C, bin ~/bench/llama-v111/build-v94/bin
+   w12 known-answer T/P/O g40 chain env before: 128/128 exact OK
+2026-12-09 05:49:33 gemmLLV145 max: pwm1_enable=1 pwm1=255
+   [precool] fans 1 255, start temps 47500 NA at 05:49:33, waiting 90 s
+   [precool] done 05:51:04, temps 35875 NA
+   -- phase T 05:51:04 (trip budget reset, max 4)
+   sB4: rc 0 05:51:30 start/end_mC 36000/36875 ram_kB 9095244
+      sB4: rc 0 ok y tg32 103.071436 | B3+head-q5_K | alloc first  | vram/gtt max 6063/7340 MiB | dreq 63/542.9/438.4 rtk 1320 rmd 1320 | : stdq 2 kq 1 iq 2 hcdnr5 
+   sE: rc 0 05:51:55 start/end_mC 36375/36375 ram_kB 9050236
+      sE: rc 0 ok y tg32 103.961000 | B4+exps-first | alloc first 120/880/11548.0 | vram/gtt max 6004/7400 MiB | dreq 63/542.9/438.4 rtk 1320 rmd 1320 | : stdq 2 kq 1 iq 2 hcdnr5 
+   sE2: rc 0 05:52:21 start/end_mC 36375/36125 ram_kB 9045848
+      sE2: rc 0 ok y tg32 111.703983 | B4+exps-first+128MiB | alloc first 120/880/11548.0 | vram/gtt max 6128/7275 MiB | dreq 63/542.9/438.4 rtk 1320 rmd 1320 | : stdq 2 kq 1 iq 2 hcdnr5 
+   sD: rc 0 05:52:46 start/end_mC 36000/36000 ram_kB 9022604
+      sD: rc 0 ok y tg32 114.568904 | B4+dense-first | alloc first 760/880/1721.0 | vram/gtt max 6076/7327 MiB | dreq 63/542.9/438.4 rtk 1320 rmd 1320 | : stdq 2 kq 1 iq 2 hcdnr5 
+TEST H530 smoke tg32: B4 103.071436 y E 103.961000 y E2 111.703983 y D 114.568904 y -> PASS (B4 + one order class required) | classes: E E2 D
+   -- phase F 05:52:46 (trip budget reset, max 4)
+   fB4: rc 0 05:53:11 start/end_mC 36000/36000 ram_kB 9073240
+      fB4: rc 0 GPU 8.53 disp 1154 MMID 1.90 MM 4.04 ms | dn3s 23.02 gu3s 14.84 | q5 m12288 36.88 m2048 17.10 head 646.60 hcdn 8.75 gdns 12.76 us/d
+   fE: rc 0 05:53:39 start/end_mC 36000/36000 ram_kB 9059160
+      fE: rc 0 GPU 8.61 disp 1154 MMID 1.89 MM 4.10 ms | dn3s 22.65 gu3s 14.83 | q5 m12288 37.57 m2048 17.53 head 651.80 hcdn 8.84 gdns 12.82 us/d
+   fE2: rc 0 05:54:06 start/end_mC 35500/36000 ram_kB 9079328
+      fE2: rc 0 GPU 8.08 disp 1154 MMID 1.76 MM 3.87 ms | dn3s 21.18 gu3s 13.82 | q5 m12288 34.41 m2048 16.53 head 648.80 hcdn 8.33 gdns 11.97 us/d
+   fD: rc 0 05:54:31 start/end_mC 35625/36000 ram_kB 9048084
+      fD: rc 0 GPU 8.12 disp 1154 MMID 1.80 MM 3.86 ms | dn3s 21.67 gu3s 14.07 | q5 m12288 34.59 m2048 16.24 head 634.20 hcdn 8.38 gdns 12.13 us/d
+PROFILE H530 (perf logger, GPU/MMID/MM ms per tok): B4 8.53/1.90/4.04; E 8.61/1.89/4.10; E2 8.08/1.76/3.87; D 8.12/1.80/3.86; | H528 fB4 8.02/1.77/3.83
+   -- phase P 05:54:31 (trip budget reset, max 4)
+   pB4: rc 0 05:55:00 start/end_mC 35500/38625 ram_kB 9034744
+      pB4: tg128 122.483195 sd 2.262290 | win 3.3s busy 82% (<50: 7%) main 74% proc 74%
+   pE: rc 0 05:55:29 start/end_mC 38250/38250 ram_kB 9040860
+      pE: tg128 121.201802 sd 2.780234 | win 3.4s busy 82% (<50: 7%) main 73% proc 73%
+   pE2: rc 0 05:55:57 start/end_mC 38125/38750 ram_kB 9072224
+      pE2: tg128 121.342560 sd 3.221093 | win 3.4s busy 82% (<50: 7%) main 74% proc 74%
+   pD: rc 0 05:56:26 start/end_mC 38125/38375 ram_kB 9038124
+      pD: tg128 122.996275 sd 2.956408 | win 3.4s busy 81% (<50: 9%) main 74% proc 74%
+   pB4b: rc 0 05:56:55 start/end_mC 38250/38625 ram_kB 9047184
+      pB4b: tg128 121.348333 sd 4.246453 | win 3.3s busy 82% (<50: 7%) main 74% proc 74%
+   pEb: rc 0 05:57:25 start/end_mC 38250/38625 ram_kB 9030244
+      pEb: tg128 121.777202 sd 2.343873 | win 3.3s busy 82% (<50: 8%) main 74% proc 74%
+   pE2b: rc 0 05:57:55 start/end_mC 37875/38625 ram_kB 9036276
+      pE2b: tg128 121.877330 sd 2.195382 | win 3.3s busy 82% (<50: 7%) main 75% proc 75%
+   pDb: rc 0 05:58:24 start/end_mC 38250/38750 ram_kB 9025584
+      pDb: tg128 122.030638 sd 5.554593 | win 3.3s busy 81% (<50: 7%) main 74% proc 74%
+   pB4c: rc 0 05:58:53 start/end_mC 38625/38625 ram_kB 9025396
+      pB4c: tg128 124.130494 sd 1.849384 | win 3.3s busy 83% (<50: 6%) main 75% proc 75%
+   pEc: rc 0 05:59:22 start/end_mC 38250/38625 ram_kB 9069280
+      pEc: tg128 123.112793 sd 2.113454 | win 3.3s busy 83% (<50: 7%) main 75% proc 75%
+   pE2c: rc 0 05:59:50 start/end_mC 38375/39125 ram_kB 9022572
+      pE2c: tg128 123.973342 sd 1.750353 | win 3.3s busy 83% (<50: 6%) main 75% proc 75%
+   pDc: rc 0 06:00:17 start/end_mC 38625/39125 ram_kB 9076248
+      pDc: tg128 124.949501 sd 2.450151 | win 3.3s busy 83% (<50: 7%) main 75% proc 75%
+   pB4d: rc 0 06:00:45 start/end_mC 38250/39125 ram_kB 9049548
+      pB4d: tg128 124.041324 sd 2.774900 | win 3.3s busy 83% (<50: 9%) main 75% proc 75%
+   pEd: rc 0 06:01:13 start/end_mC 38625/39125 ram_kB 8977088
+      pEd: tg128 122.848976 sd 2.193050 | win 3.4s busy 82% (<50: 8%) main 75% proc 75%
+   pE2d: rc 0 06:01:43 start/end_mC 38625/39125 ram_kB 8989716
+      pE2d: tg128 118.295401 sd 4.043660 | win 3.4s busy 81% (<50: 7%) main 73% proc 72%
+   pDd: rc 0 06:02:11 start/end_mC 38625/39125 ram_kB 9029124
+      pDd: tg128 120.494253 sd 5.282308 | win 3.4s busy 80% (<50: 6%) main 73% proc 73%
+TG128 H530 (4 rounds x -r3, IQ3 + H513=3, build-v94): B4 123.00 | E 122.24 (-0.62%) | E2 121.37 (-1.33%) | D 122.62 (-0.31%) | BEST none | busy B4 win 3.3s busy 82% (<50: 7%) main 74% proc 74% | H529 B4 123.47 | target 170
+   -- phase C 06:02:12 (trip budget reset, max 4)
+   cBu1: rc 0 06:02:39 start/end_mC 38625/38250 ram_kB 9077272
+      cBu1: rc 0 B3+head-q5_K -ub 1 +bs tg 125.90 | gen d75c2836/628 bs 1 | alloc  | win 2.2s busy 83% (<50: 11%) main 77% proc 77% | gtt/vram max 7342/6081 MiB availmin 1348  
+   cXu1: rc 0 06:03:08 start/end_mC 37750/38250 ram_kB 9067696
+      cXu1: rc 0 B4+exps-first+128MiB -ub 1 +bs tg 125.25 | gen d75c2836/628 bs 1 | alloc 120/880/11548.0 | win 2.3s busy 83% (<50: 9%) main 77% proc 77% | gtt/vram max 7289/6134 MiB availmin 1424  
+   cBu2: rc 0 06:03:35 start/end_mC 37750/38250 ram_kB 9041480
+      cBu2: rc 0 B3+head-q5_K -ub 1 +bs tg 126.99 | gen d75c2836/628 bs 1 | alloc  | win 2.3s busy 83% (<50: 11%) main 77% proc 78% | gtt/vram max 7342/6079 MiB availmin 1359  
+   cXu2: rc 0 06:04:05 start/end_mC 37750/37750 ram_kB 9078728
+      cXu2: rc 0 B4+exps-first+128MiB -ub 1 +bs tg 125.63 | gen d75c2836/628 bs 1 | alloc 120/880/11548.0 | win 2.3s busy 83% (<50: 11%) main 77% proc 77% | gtt/vram max 7290/6131 MiB availmin 1424  
+   cXg: rc 0 06:04:34 start/end_mC 37250/37250 ram_kB 9034492
+      cXg: rc 0 B4+exps-first+128MiB -ub 256 +bs tg 121.90 | gen 55fee8b2/1778 bs 1 | alloc 120/880/11548.0 | win 1.6s busy 74% (<50: 16%) main 78% proc 78% | gtt/vram max 7421/6135 MiB availmin 1258  
+CHAT H530 n128 -bs: B4 ub1 126.44 | E2 ub1 125.44 (-0.79% vs B4) | E2 ub256 121.90 | text = B4 known answers y | mem B4 gtt/vram max 7342/6081 MiB availmin 1348 | E2 gtt/vram max 7289/6134 MiB availmin 1424
+HEADLINE H530 ALLOC ORDER (experts -> slow VRAM carve-out, dense+head -> GTT; exact by construction): tg128 B4 123.00 | E 122.24 (-0.62%) | E2 121.37 (-1.33%) | D 122.62 (-0.31%) | BEST none | chat ub1 B4 126.44 E2 125.44 (-0.79%) text y | prof GPU/MMID/MM B4 8.53/1.90/4.04; E 8.61/1.89/4.10; E2 8.08/1.76/3.87; D 8.12/1.80/3.86;
+   w12 known-answer T/P/O g40 chain env after: 128/128 exact OK
+TELEMETRY T start/peak 36/60.6 C | clk min/median/max 500/500/2350 MHz | fan 255
+[gpu end] 06:04:35, fans: 2 216
+[gpu rc 0] 06:04:36, fans: 2 177

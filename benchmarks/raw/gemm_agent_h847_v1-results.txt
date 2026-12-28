@@ -1,0 +1,13 @@
+##### h847_kit_v1 (v44 port ladder: gemm3h q4z8 standalone + tbo host-memory arm) 2026-12-21 12:08:40 | MemAv 11382 eff 13832 MiB disk 217696 MiB | vram 65 gtt 40 MiB | gov simple_ondemand | AMDRE this boot 0 | load 0.00 0.04 0.41
+   pre OK: MKV_OK comps 19 plans 17 arms 13 xa 18493440 wq 28336128 | cmp/sum/tbd selftests | ct 19 spv | toolchain vc vs prod q4z8 spv EXACT
+   vkcc (no spill): vc:V128/c16080 v1c0:V128/c16044 v2:V128/c15812 v3:V128/c16572 v4c0:V128/c15776
+   fan full: 1 255
+   pre-cool 90 s done, T start 38 C | MemAv 11384 | perf gov 1
+   KA Y2 V0==VC EXACT V0==V1 EXACT | V2==V4 EXACT | CMP PASS n 355296 within1ulp 355296 rne_exact 177370 v3_bits 355296 nonzero 355296
+   TOPS V0 111.2 (1.854 ms n3) | VC 111.4 (1.850 ms n3) | V1 93.2 (2.213 ms n3) | V1n 118.2 (1.744 ms n3) | V2 44.8 (4.604 ms n3) | V3 116.0 (1.777 ms n3) | V4 73.5 (2.806 ms n3) | V4n 69.6 (2.962 ms n3) | G 118.6 (1.738 ms n3) | GX 112.9 (1.826 ms n3) | GU 108.6 (8.856 ms n3) | DN 106.6 (4.512 ms n3) | O 88.2 (1.559 ms n3)
+   ladder x vs VC: VC/V0 1.002 | chunk V1 0.836 V1n 1.061 | fp32 tm store V2 0.402 | fp32 nm store V3 1.041 | gmR0-emul V4 0.660 V4n 0.625 | W GTT 1.066 | X,Y GTT 1.015
+   verdict: GAP REPRODUCED in v44 harness (gmR0-emul x0.66): biggest delta fp32 token-major store x0.40
+   tbo gmR0 gemm-only wsum def 1.6519/1.6509 host-mem 1.6540 s (9216x3072 70.9/71.0 TOPS, fired 1/1)
+   fan normal: 2 255
+HEADLINE H847 v44 port ladder (gemm3h q4z8 M4096 N6144 K4096 random data, 3 rounds, perf=1): v44 today qkv 111.2 gu 108.6 down 106.6 o 88.2 TOPS | VC 111.4 | V1 x0.836 V2 x0.402 V3 x1.041 V4 x0.660 V4n x0.625 G x1.066 GX x1.015 | GAP REPRODUCED in v44 harness (gmR0-emul x0.66): biggest delta fp32 token-major store x0.40 | tbo gmR0 gemm-only wsum def 1.6519/1.6509 host-mem 1.6540 s (9216x3072 70.9/71.0 TOPS, fired 1/1) | KA Y2 V0==VC EXACT V0==V1 EXACT | V2==V4 EXACT | CMP PASS n 355296 within1ulp 355296 rne_exact 177370 v3_bits 355296 nonzero 355296 | tc EXACT | vkcc vc:V128/c16080 v1c0:V128/c16044 v2:V128/c15812 v3:V128/c16572 v4c0:V128/c15776 | crash: none
+   fan normal: 2 255

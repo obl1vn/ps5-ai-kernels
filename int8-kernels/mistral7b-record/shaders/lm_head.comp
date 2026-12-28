@@ -1,0 +1,13 @@
+#version 460
+// lm_v1 last-token logits = W_out X, fp16 weights [4096][32768] (gen_head_v2.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint W2[67108864]; };
+layout(std140, binding = 1) uniform B1 { vec4 X4[1024]; };
+layout(std430, binding = 2) writeonly buffer B2 { vec2 L2[16384]; };
+void main() {
+    const uint vp = gl_GlobalInvocationID.x;   // vocab pair 2vp, 2vp+1
+    if (vp >= 16384u) return;
+    vec2 acc = vec2(0.0);
+    for (uint d = 0u; d < 4096u; d++) acc += unpackHalf2x16(W2[d * 16384u + vp]) * X4[d / 4u][d % 4u];
+    L2[vp] = acc;
+}

@@ -1,0 +1,51 @@
+#version 450
+// fthp.comp - H548 viola fthp (agent gemm, by obl1vn, GPL-3.0): PLAN 2B. Qwen4 MoE FFN decode tail (H471 ffntail.comp mode 1, same precise math)
+//   + the following hc_combine (stock dsv4_hc_post.comp, nocomb, fused gate) in ONE dispatch (1 token):
+//   o[i] = (sum_s experts[s][i]) + sigmoid(g) * shexp[i];  post[h] = (1 / (1 + exp(-(p[h] * gsi)))) * gso;  dst[i, h] = o[i] * post[h] + residual[i, h]
+//   VIOLA_POISON: dst = NaN (control: the chat text must change).
+#extension GL_EXT_control_flow_attributes : enable
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+layout(binding = 0) readonly buffer EB { float ex[]; };
+layout(binding = 1) readonly buffer SB { float sh[]; };
+layout(binding = 2) readonly buffer GB { float gin[]; };
+layout(binding = 3) readonly buffer RB { float rr[]; };
+layout(binding = 4) writeonly buffer DB { float dst[]; };
+layout(binding = 5) readonly buffer PB { float pp[]; };
+layout(push_constant) uniform PC { uint e4; uint s4; uint g4; uint r4; uint d4; uint es; uint nu; uint n; uint p4; uint rs1; uint ds1; uint pad; float gsi; float gso; } p;
+shared float post_s[4];
+float op_sigmoid(float x) {
+    return 1.0f / (1.0f + exp(-x));
+}
+void main() {
+    const uint t = gl_LocalInvocationID.x;
+    if (t < 4u) {
+        const float pv = pp[p.p4 + t];
+        post_s[t] = (1.0f / (1.0f + exp(-(pv * p.gsi)))) * p.gso;
+    }
+    barrier();
+    const float g = gin[p.g4];
+    const float sg = op_sigmoid(g);
+    const uint i = gl_WorkGroupID.x * 256 + t;
+    if (i >= p.n) {
+        return;
+    }
+    precise float sum = 0.0f;
+    for (uint s = 0; s < p.nu; ++s) {
+        sum += ex[p.e4 + s * p.es + i];
+    }
+    precise float gated = sg * sh[p.s4 + i];
+    precise float o = sum + gated;
+    const float xv = o;
+    float r[4];
+    [[unroll]] for (uint h = 0; h < 4u; ++h) {
+        r[h] = rr[p.r4 + i + h * p.rs1];
+    }
+    [[unroll]] for (uint h = 0; h < 4u; ++h) {
+        float result = xv * post_s[h];
+        result += r[h];
+#ifdef VIOLA_POISON
+        result = uintBitsToFloat(0x7fc00000u);
+#endif
+        dst[p.d4 + i + h * p.ds1] = result;
+    }
+}

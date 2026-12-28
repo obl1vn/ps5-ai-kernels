@@ -1,0 +1,3 @@
+# Added for llama-server with contexts up to 48K. Needs the "server" build.
+export GGML_VIOLA_UBP2=2 GGML_VIOLA_HFX=8 GGML_VIOLA_SCHED_OVLB=1
+export GGML_VIOLA_ENG_BAT=3 GGML_VIOLA_ENG_BMB=0.25 GGML_VIOLA_ENG_BPR=1 GGML_VIOLA_ENG_BPM=0.25 GGML_VIOLA_ENG_BMS=0.40

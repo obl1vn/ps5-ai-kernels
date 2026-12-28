@@ -1,0 +1,9 @@
+int8-kernels/bench/run_bench.sh, 28 December 2026, fans at 100%, 3 rounds, driver built from the same source as int8-kernels/driver
+video memory 2048 MiB | shared 13312 MiB | kernel 7.3.9-viva | governor performance
+device: AMD 100-000000735 (RADV GFX1013)
+qkv          1.528 ms    134.9 TOPS
+gate_up      8.145 ms    118.1 TOPS
+down         3.564 ms    135.0 TOPS
+attn_out     1.296 ms    106.0 TOPS
+test exit code 0
+new GPU errors: 0

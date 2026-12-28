@@ -1,0 +1,63 @@
+##### prod24_kit_v1 (H341) Thu Nov 26 07:03:17 IST 2026
+   PREFILL_DRY smoke1=0 set=v17 M=512 mode=int8 plan=cases/prodq_v1/plan_A2.txt runner=gemm3h driver=mesa-viola12g32 seg=0 env=[ACO_VIOLA_SINK=8 ACO_VIOLA_MIN_WAVES=10 RADV_VIOLA_ML_RAW=1] segx=[] cha
+   PREFILL_DRY smoke1=0 set=v24 M=4096 mode=int8 plan=cases/prod23_v1/plan_N33TDzQz.txt runner=gemm3h driver=mesa-viola12g36 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_
+   PREFILL_DRY smoke1=0 set=v24 M=4096 mode=w4 plan=cases/prod23_v1/plan_NW4c5TDzQz.txt runner=gemm3h driver=mesa-viola12g36 seg=0 env=[ACO_VIOLA_SINK=4 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_
+   PREFILL_DRY smoke1=0 set=v17 M=8192 mode=int8 plan=cases/prod17_v1/plan_N8c5.txt runner=gemm3m driver=mesa-viola12g36 seg=1 env=[ACO_VIOLA_SINK=16 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIO
+   PREFILL_DRY smoke1=0 set=v17 M=4096 mode=int8 plan=cases/prod15_v1/plan_N33.txt runner=gemm3h driver=mesa-viola12g36 seg=0 env=[ACO_VIOLA_SINK=16 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOL
+   PREFILL_DRY smoke1=0 set=v17 M=4096 mode=w4 plan=cases/prod17_v1/plan_NW4c5.txt runner=gemm3h driver=mesa-viola12g36 seg=0 env=[ACO_VIOLA_SINK=16 ACO_VIOLA_MIN_WAVES=8 RADV_VIOLA_ML_RAW=1 RADV_VIOL
+md5s OK (v18 == generator, runners, 4 plan shader sets, A2), v18 dry OK (6 modes, default = P18), v18 == v17 per named set, report self-test OK; RAM avail 6 GB, disk 139G free
+[guard] 07:03:18
+[lock wait] 07:03:19
+   [lock got] 07:03:19 sensors: /sys/class/drm/card0/device/hwmon/hwmon2/temp1_input /sys/class/drm/card0/device/hwmon/hwmon3/temp1_input = 48875 NA, guard 92 C (v18 sampler)
+2026-11-26 07:03:20 gemmPROD24 max: pwm1_enable=1 pwm1=255
+   [precool] fans 1 255, start temps 48625 NA at 07:03:20, waiting 90 s
+   [precool] done 07:04:51, temps 38625 NA
+   w12 known-answer T/P/O g24 before: 128/128 exact OK
+   w12 known-answer T/P/O g32 RAW=1 before: 128/128 exact OK
+   w12 known-answer T/P/O g36 chain env SINK 4 before: 128/128 exact OK
+   GATE g512 PASS: default -> v17 M=512 int8 h md5 e90e1bb5a4feca65 == record | set=v17 M=512 mode=int8 rc=0 hot=0 gpu_ms=138.0130 seg_ms=0 runner_wall_ms=7017 start_mC=38625 peak_mC=69625 top5=1093,781,29493,1428,29515
+   GATE g4n PASS: default -> v24 M=4096 int8 h md5 dcd72dff8eea8caf == record | set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=629.1754 seg_ms=0 runner_wall_ms=10910 start_mC=39000 peak_mC=89250 top5=29518,29508,29538,29549,29550
+   GATE g4w PASS: default -> v24 M=4096 w4 h md5 28fc079e04d22ba1 == record | set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=661.4088 seg_ms=0 runner_wall_ms=7628 start_mC=39500 peak_mC=88125 top5=29518,29508,29538,29549,29550
+   GATE g8 PASS: default -> v17 M=8192 int8 h md5 4febbf4633d990e0 == record | set=v17 M=8192 mode=int8 rc=0 hot=0 gpu_ms=1632.4019 seg_ms=163 runner_wall_ms=9921 start_mC=39500 peak_mC=88875 top5=2005,5809,9133,1306,29549
+   V17 round 1: rc 0 set=v17 M=4096 mode=int8 rc=0 hot=0 gpu_ms=705.9116 seg_ms=0 runner_wall_ms=7808 start_mC=40000 peak_mC=86250 top5=29518,29508,29538,29549,29550
+   V24 round 1: rc 0 set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=657.9512 seg_ms=0 runner_wall_ms=8185 start_mC=46375 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W17 round 1: rc 0 set=v17 M=4096 mode=w4 rc=0 hot=0 gpu_ms=739.3771 seg_ms=0 runner_wall_ms=5279 start_mC=45500 peak_mC=85250 top5=29518,29508,29538,29549,29550
+   W24 round 1: rc 0 set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=661.4179 seg_ms=0 runner_wall_ms=5265 start_mC=42250 peak_mC=88375 top5=29518,29508,29538,29549,29550
+   W24 round 2: rc 0 set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=651.2024 seg_ms=0 runner_wall_ms=5543 start_mC=41250 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   W17 round 2: rc 0 set=v17 M=4096 mode=w4 rc=0 hot=0 gpu_ms=717.3176 seg_ms=0 runner_wall_ms=5330 start_mC=42250 peak_mC=85750 top5=29518,29508,29538,29549,29550
+   V24 round 2: rc 0 set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=645.4270 seg_ms=0 runner_wall_ms=8567 start_mC=42000 peak_mC=90500 top5=29518,29508,29538,29549,29550
+   V17 round 2: rc 0 set=v17 M=4096 mode=int8 rc=0 hot=0 gpu_ms=701.5387 seg_ms=0 runner_wall_ms=7855 start_mC=41250 peak_mC=87125 top5=29518,29508,29538,29549,29550
+   V24 round 3: rc 0 set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=658.8051 seg_ms=0 runner_wall_ms=8829 start_mC=41250 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   W17 round 3: rc 0 set=v17 M=4096 mode=w4 rc=0 hot=0 gpu_ms=707.6186 seg_ms=0 runner_wall_ms=5084 start_mC=46000 peak_mC=84875 top5=29518,29508,29538,29549,29550
+   V17 round 3: rc 0 set=v17 M=4096 mode=int8 rc=0 hot=0 gpu_ms=719.8757 seg_ms=0 runner_wall_ms=7819 start_mC=45500 peak_mC=85750 top5=29518,29508,29538,29549,29550
+   W24 round 3: rc 0 set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=677.5761 seg_ms=0 runner_wall_ms=5484 start_mC=46375 peak_mC=89625 top5=29518,29508,29538,29549,29550
+   W17 round 4: rc 0 set=v17 M=4096 mode=w4 rc=0 hot=0 gpu_ms=716.8558 seg_ms=0 runner_wall_ms=5034 start_mC=41250 peak_mC=86750 top5=29518,29508,29538,29549,29550
+   V17 round 4: rc 0 set=v17 M=4096 mode=int8 rc=0 hot=0 gpu_ms=693.1800 seg_ms=0 runner_wall_ms=8246 start_mC=45125 peak_mC=86750 top5=29518,29508,29538,29549,29550
+   W24 round 4: rc 0 set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=653.6070 seg_ms=0 runner_wall_ms=5207 start_mC=41250 peak_mC=91000 top5=29518,29508,29538,29549,29550
+   V24 round 4: rc 0 set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=642.6979 seg_ms=0 runner_wall_ms=8209 start_mC=46875 peak_mC=90000 top5=29518,29508,29538,29549,29550
+   V17 round 5: rc 0 set=v17 M=4096 mode=int8 rc=0 hot=0 gpu_ms=708.9624 seg_ms=0 runner_wall_ms=8721 start_mC=41250 peak_mC=86750 top5=29518,29508,29538,29549,29550
+   W24 round 5: rc 0 set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=654.3752 seg_ms=0 runner_wall_ms=5285 start_mC=41250 peak_mC=89125 top5=29518,29508,29538,29549,29550
+   V24 round 5: rc 0 set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=652.7225 seg_ms=0 runner_wall_ms=8700 start_mC=45500 peak_mC=91000 top5=29518,29508,29538,29549,29550
+   W17 round 5: rc 0 set=v17 M=4096 mode=w4 rc=0 hot=0 gpu_ms=740.6616 seg_ms=0 runner_wall_ms=5224 start_mC=41250 peak_mC=86250 top5=29518,29508,29538,29549,29550
+   w12 known-answer T/P/O g24 after: 128/128 exact OK
+   w12 known-answer T/P/O g32 RAW=1 after: 128/128 exact OK
+   w12 known-answer T/P/O g36 chain env SINK 4 after: 128/128 exact OK
+[gpu rc 0] 07:07:58, fans: 2 164
+GATE g512 PASS: default -> v17 M=512 int8 h md5 e90e1bb5a4feca65 == record | set=v17 M=512 mode=int8 rc=0 hot=0 gpu_ms=138.0130 seg_ms=0 runner_wall_ms=7017 start_mC=38625 peak_mC=69625 top5=1093,781,29493,1428,29515
+GATE g4n PASS: default -> v24 M=4096 int8 h md5 dcd72dff8eea8caf == record | set=v24 M=4096 mode=int8 rc=0 hot=0 gpu_ms=629.1754 seg_ms=0 runner_wall_ms=10910 start_mC=39000 peak_mC=89250 top5=29518,29508,29538,29549,29550
+GATE g4w PASS: default -> v24 M=4096 w4 h md5 28fc079e04d22ba1 == record | set=v24 M=4096 mode=w4 rc=0 hot=0 gpu_ms=661.4088 seg_ms=0 runner_wall_ms=7628 start_mC=39500 peak_mC=88125 top5=29518,29508,29538,29549,29550
+GATE g8 PASS: default -> v17 M=8192 int8 h md5 4febbf4633d990e0 == record | set=v17 M=8192 mode=int8 rc=0 hot=0 gpu_ms=1632.4019 seg_ms=163 runner_wall_ms=9921 start_mC=39500 peak_mC=88875 top5=2005,5809,9133,1306,29549
+TELEMETRY T start/peak 39/91.0 C | clk min/median/max 1125/2350/2350 MHz | sclk* 1125/2350/2350 | fan 255
+label | set     | GPU ms (rounds)                         | median | tok/s | peak C | HOT | top5
+V17 | int8 v17| 705.9 701.5 719.9 693.2 709.0           |  705.9 |  5802 |   87.1 |   0 | 1 distinct
+V24 | int8 v24| 658.0 645.4 658.8 642.7 652.7           |  652.7 |  6275 |   91.0 |   0 | 1 distinct
+W17 | w4 v17  | 739.4 717.3 707.6 716.9 740.7           |  717.3 |  5710 |   86.8 |   0 | 1 distinct
+W24 | w4 v24  | 661.4 651.2 677.6 653.6 654.4           |  654.4 |  6259 |   91.0 |   0 | 1 distinct
+stage sums ms (median over rounds): type | V17 | V24 | W17 | W24
+  gu    | 294.6 | 257.9 | 290.5 | 252.0
+  down  | 146.0 | 137.2 | 139.4 | 127.6
+  attn  | 92.3 | 93.7 | 90.9 | 90.7
+  qkv   | 64.5 | 58.9 | 63.9 | 55.8
+  o     | 50.3 | 46.2 | 50.0 | 45.6
+VERDICT H341 P18 PRODUCTION CONFIRMED (4/4 gates exact through the v18 default) -> production = run_prefill_v18.sh (4096 int8 / w4 = v24, 512 / 8192 = v17) | int8 v24 652.7 ms (6275 tok/s) vs v17 705.9 = 0.9247x (paired 0.915-0.932); w4 v24 654.4 (6259 tok/s) vs v17 717.3 = 0.9123x (paired 0.884-0.958); peak v24 91.0 / v17 87.1 C; HOT v24 0 v17 0; top5 v24 == v17 per mode: YES
+HEADLINE H341 v24 package check: H341 P18 PRODUCTION CONFIRMED (4/4 gates exact through the v18 default): int8 v24 652.7 ms (6275 tok/s) vs v17 705.9 = 0.9247x (paired 0.915-0.932); w4 v24 654.4 (6259 tok/s) vs v17 717.3 = 0.9123x (paired 0.884-0.958); peak v24 91.0 / v17 87.1 C; HOT v24 0 v17 0; top5 v24 == v17 per mode: YES

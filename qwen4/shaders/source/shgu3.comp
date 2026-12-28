@@ -1,0 +1,99 @@
+#version 450
+// shgu3.comp - H540 viola shgu v3 (agent gemm, by obl1vn, GPL-3.0): Qwen4 DECODE shared expert gate + up + SwiGLU (+ mode 2: shared-gate logit)
+//   in ONE dispatch, EXACT BY CONSTRUCTION: per-lane math and order = stock mul_mat_vec.comp q8_0_f32_f32 on AMD (DMMV_WG_SIZE_SUBGROUP:
+//   BLOCK_SIZE 64, K_PER_ITER 8, USE_SUBGROUP_ADD_NO_SHMEM reduce), then the stock swiglu.comp op a / (1 + exp(-a)) * b on the reduced values.
+//   Mode 2 extra WG = stock mul_mat_vec f32_f32_f32 (K_PER_ITER 4, temp += dot(v, b)) for the 1-row shared-gate logit -> dst[m].
+//   Bindings / push constants / grid = the H490 shgu slot of src_v97 (no C++ change): 0 x f32, 1 gate q8_0 words, 2 up q8_0 words, 3 gi f32
+//   (mode 1: = x, unused), 4 dst f32; grid m / R WGs (+1 logit WG in mode 2); spec const 0 = R rows per WG (row values do not depend on R).
+//   Anything outside the shapes it was proven for (k % 512, wave64 single subgroup) writes NaN, so a mismatch can never pass silently.
+#extension GL_EXT_control_flow_attributes : enable
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+layout(constant_id = 0) const uint R = 2;
+
+layout(push_constant) uniform parameter { uint x4; uint g4; uint u4; uint i4; uint d4; uint k; uint m; uint mode; } p;
+layout(binding = 0) readonly buffer BX { float data_x[]; };
+layout(binding = 1) readonly buffer BG { uint data_g[]; };
+layout(binding = 2) readonly buffer BU { uint data_u[]; };
+layout(binding = 3) readonly buffer BI { float data_i[]; };
+layout(binding = 4) writeonly buffer BD { float data_d[]; };
+
+// q8_0 block = f16 d + 32 x int8 (34 B); every 16-bit field sits at an even byte offset (bo = 4*w4 + 34*ib + even)
+uint h16g(const uint bo) { const uint w = data_g[bo >> 2]; return (bo & 2u) != 0u ? (w >> 16) : (w & 0xFFFFu); }
+uint h16u(const uint bo) { const uint w = data_u[bo >> 2]; return (bo & 2u) != 0u ? (w >> 16) : (w & 0xFFFFu); }
+// stock dequantize4: vec4(int8 qs[iqs], qs[iqs+1], qs[iqs+2], qs[iqs+3]) (exact int8 -> float)
+vec4 q4v(const uint h0, const uint h1) {
+    return vec4(float(int(h0 << 24) >> 24), float(int(h0 << 16) >> 24), float(int(h1 << 24) >> 24), float(int(h1 << 16) >> 24));
+}
+vec4 dq4g(const uint bb, const uint iqs) { return q4v(h16g(bb + 2u + iqs), h16g(bb + 4u + iqs)); }
+vec4 dq4u(const uint bb, const uint iqs) { return q4v(h16u(bb + 2u + iqs), h16u(bb + 4u + iqs)); }
+float dmg(const uint bb) { return unpackHalf2x16(h16g(bb)).x; }
+float dmu(const uint bb) { return unpackHalf2x16(h16u(bb)).x; }
+
+void main() {
+    const uint tid = gl_LocalInvocationID.x;
+    const uint wid = gl_WorkGroupID.x;
+    const uint nwr = p.m / R;
+    const bool bad = (p.k % 512u) != 0u || gl_NumSubgroups != 1u || gl_SubgroupSize != 64u;
+    if (wid >= nwr) {
+        // mode 2: shared-gate logit = stock f32 dmmv (1 row, K_PER_ITER 4, BLOCK_SIZE 64)
+        if (p.mode != 2u || wid != nwr) { return; }
+        float t = 0.0;
+        const uint num_iters = p.k / 256u;
+        for (uint it = 0u; it < num_iters; ++it) {
+            const uint col = it * 256u + 4u * tid;
+            const vec4 b = vec4(data_x[p.x4 + col], data_x[p.x4 + col + 1u], data_x[p.x4 + col + 2u], data_x[p.x4 + col + 3u]);
+            const vec4 v = vec4(data_i[p.i4 + col], data_i[p.i4 + col + 1u], data_i[p.i4 + col + 2u], data_i[p.i4 + col + 3u]);
+            t += dot(v, b);
+        }
+        t = subgroupAdd(t);
+        if (tid == 0u) { data_d[p.d4 + p.m] = bad ? uintBitsToFloat(0x7fc00000u) : t; }
+        return;
+    }
+    const uint first_row = R * wid;
+    float tg[R];
+    float tu[R];
+    [[unroll]] for (uint n = 0u; n < R; ++n) { tg[n] = 0.0; tu[n] = 0.0; }
+    const uint num_iters = p.k / 512u;
+    for (uint it = 0u; it < num_iters; ++it) {
+        const uint col = it * 512u + 8u * tid;
+        const uint iqs = col % 32u;
+        const uint iybs = col - iqs;
+        const uint xb = p.x4 + iybs + iqs;
+        const vec4 bv0 = vec4(data_x[xb], data_x[xb + 1u], data_x[xb + 2u], data_x[xb + 3u]);
+        const vec4 bv1 = vec4(data_x[xb + 4u], data_x[xb + 5u], data_x[xb + 6u], data_x[xb + 7u]);
+        [[unroll]] for (uint n = 0u; n < R; ++n) {
+            const uint ib = ((first_row + n) * p.k + col) / 32u;
+            {
+                const uint bb = p.g4 * 4u + ib * 34u;
+                const vec4 v = dq4g(bb, iqs);
+                const vec4 v2 = dq4g(bb, iqs + 4u);
+                const float dx = dmg(bb);
+                float rowtmp = dot(bv0, v);
+                rowtmp += dot(bv1, v2);
+                rowtmp *= dx;
+                tg[n] += rowtmp;
+            }
+            {
+                const uint bb = p.u4 * 4u + ib * 34u;
+                const vec4 v = dq4u(bb, iqs);
+                const vec4 v2 = dq4u(bb, iqs + 4u);
+                const float dx = dmu(bb);
+                float rowtmp = dot(bv0, v);
+                rowtmp += dot(bv1, v2);
+                rowtmp *= dx;
+                tu[n] += rowtmp;
+            }
+        }
+    }
+    [[unroll]] for (uint n = 0u; n < R; ++n) { tg[n] = subgroupAdd(tg[n]); tu[n] = subgroupAdd(tu[n]); }
+    if (tid == 0u) {
+        [[unroll]] for (uint n = 0u; n < R; ++n) {
+            const float a = tg[n];
+            const float b = tu[n];
+            data_d[p.d4 + first_row + n] = bad ? uintBitsToFloat(0x7fc00000u) : a / (1.0f + exp(-a)) * b;
+        }
+    }
+}

@@ -1,0 +1,35 @@
+#version 460
+// qq_rope_v2 Q int8 per (token, head) + RoPE, M=4096 MP=4128 (gen_chain_v6.py + fp16qkv_v1.py), agent gemm, by obl1vn, GPL-3.0
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer B0 { uint XF2[8454144]; };
+vec2 xp(uint pr, uint m) { return unpackHalf2x16(XF2[pr * 4128u + m]); }
+layout(std140, binding = 1) uniform B1 { vec4 TAB4[132096]; };
+layout(std430, binding = 2) writeonly buffer B2 { ivec4 X4[1056768]; float SX[132096]; };
+vec2 rt(uint m, uint i) { const vec4 t = TAB4[(i * 4128u + m) / 2u]; return (m % 2u) == 0u ? t.xy : t.zw; }
+void main() {
+    const uint id = gl_GlobalInvocationID.x;
+    const uint m = id % 4128u, g = id / 4128u;
+    if (g >= 32u || m >= 4096u) return;
+    const uint base = g * 128u * 4128u + m;
+    float amax = 0.0;
+    for (uint i = 0u; i < 64u; i++) {
+        const vec2 cs = rt(m, i); const vec2 xx = xp(g * 64u + i, m); const float x0 = xx.x, x1 = xx.y;
+        amax = max(amax, max(abs(x0 * cs.x - x1 * cs.y), abs(x0 * cs.y + x1 * cs.x)));
+    }
+    const float d = unpackHalf2x16(packHalf2x16(vec2(amax / 127.0, 0.0))).x;
+    const float inv = d > 0.0 ? 1.0 / d : 0.0;
+    for (uint c = 0u; c < 8u; c++) {
+        ivec4 p;
+        for (uint w = 0u; w < 4u; w++) {
+            const uint i0 = (c * 4u + w) * 2u;
+            const vec2 c0 = rt(m, i0), c1 = rt(m, i0 + 1u);
+            const vec2 aa = xp(g * 64u + i0, m), bb = xp(g * 64u + i0 + 1u, m); const float a0 = aa.x, a1 = aa.y, b0 = bb.x, b1 = bb.y;
+            const vec4 v = vec4(a0 * c0.x - a1 * c0.y, a0 * c0.y + a1 * c0.x, b0 * c1.x - b1 * c1.y, b0 * c1.y + b1 * c1.x);
+            const ivec4 q = ivec4(clamp(roundEven(v * inv), -127.0, 127.0)) & 255;
+            p[w] = q.x | (q.y << 8) | (q.z << 16) | (q.w << 24);
+        }
+        const uint kd = g * 32u + c * 4u;
+        X4[((kd / 16u) * 4u + (kd % 16u) / 4u) * 4128u + m] = p;
+    }
+    SX[g * 4128u + m] = d;
+}

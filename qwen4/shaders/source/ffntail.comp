@@ -1,0 +1,53 @@
+#version 450
+// H471 viola ffntail (agent gemm, by obl1vn, GPL-3.0): Qwen4 MoE FFN DECODE tail in ONE dispatch (1 token):
+//   out[i] = (sum_s experts[s][i]) + sigmoid(g) * shexp[i]   replaces MULTI_ADD (expert sum) + SIGMOID_MUL (shared gate) + ADD.
+//   mode 1: g = shared-gate logit (stock f32 mat-vec kept) -> same formulas/order as multi_add.comp + unary.comp, precise -> EXACT.
+//   mode 2: every WG recomputes g = dot(cur, ffn_gate_inp_shexp) (K = n) itself -> the f32 m=1 mat-vec dispatch is gone (NOT exact).
+#extension GL_EXT_control_flow_attributes : enable
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+layout(binding = 0) readonly buffer EB { float ex[]; };
+layout(binding = 1) readonly buffer SB { float sh[]; };
+layout(binding = 2) readonly buffer GB { float gin[]; };
+layout(binding = 3) readonly buffer WB { float gw[]; };
+layout(binding = 4) writeonly buffer DB { float dst[]; };
+layout(push_constant) uniform PC { uint e4; uint s4; uint g4; uint w4; uint d4; uint es; uint nu; uint n; uint mode; } p;
+shared float red[64];
+float op_sigmoid(float x) {
+    return 1.0f / (1.0f + exp(-x));
+}
+void main() {
+    const uint t = gl_LocalInvocationID.x;
+    float g;
+    if (p.mode == 2) {
+        float a = 0.0f;
+        for (uint k = t; k < p.n; k += 256) {
+            a += gin[p.g4 + k] * gw[p.w4 + k];
+        }
+        a = subgroupAdd(a);
+        if (subgroupElect()) {
+            red[gl_SubgroupID] = a;
+        }
+        barrier();
+        a = 0.0f;
+        for (uint k = 0; k < gl_NumSubgroups; ++k) {
+            a += red[k];
+        }
+        g = a;
+    } else {
+        g = gin[p.g4];
+    }
+    const float sg = op_sigmoid(g);
+    const uint i = gl_WorkGroupID.x * 256 + t;
+    if (i >= p.n) {
+        return;
+    }
+    precise float sum = 0.0f;
+    for (uint s = 0; s < p.nu; ++s) {
+        sum += ex[p.e4 + s * p.es + i];
+    }
+    precise float gated = sg * sh[p.s4 + i];
+    precise float o = sum + gated;
+    dst[p.d4 + i] = o;
+}

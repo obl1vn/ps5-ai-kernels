@@ -1,0 +1,92 @@
+##### llv_kit_v117 (H503 = MGU kit 2/2: rows/WG + keep-only; build-v77) Tue Dec  8 14:10:34 IST 2026
+   build-v77 start 14:10:40
+   build-v77 end 14:14:33: -rwxr-xr-x  1 ps5 ps5    12624 Dec  8 14:13 llama-server-rwxr-xr-x  1 ps5 ps5  1884296 Dec  8 14:14 test-backend-ops
+   checks OK: hcdn_v1 rebuild same, mgu 6 spv == generator output, chk_mgu 6 + selftest, NUM_ROWS spec 1, src_v77 H503 6 (src_v76 untouched), build-v77 marks, 12 MAP mmix spv, hot_mix.bin, llv_gpu_v110 made, HYB + Q4_K_XL gguf, free 32810 MiB
+   [lock got] 14:14:33 sensors 48000 NA, RAM avail 8949680 kB, guard 92 C, bin ~/bench/llama-v111/build-v77/bin
+   w12 known-answer T/P/O g40 chain env before: 128/128 exact OK
+2026-12-08 14:14:35 gemmLLV117 max: pwm1_enable=1 pwm1=255
+   [precool] fans 1 255, start temps 47500 NA at 14:14:35, waiting 90 s
+   [precool] done 14:16:06, temps 35500 NA
+   -- phase T 14:16:06 (trip budget reset, max 4)
+   sG: rc 0 14:16:49 start/end_mC 35500/35375 ram_kB 9070744
+   sK: rc 0 14:17:28 start/end_mC 35000/35375 ram_kB 9058816
+   sI2: rc 0 14:18:08 start/end_mC 35000/34625 ram_kB 9045212
+   sI1: rc 0 14:18:48 start/end_mC 34625/34500 ram_kB 9071556
+   sP1: rc 0 14:19:27 start/end_mC 34500/34625 ram_kB 9052228
+      sG: rc 0 ok y tg32 94.308406 | hcdn 2673 hcup2 2640 mgu  rej  mode/rm  rows  pl 0 bar 2 | win 0.5s busy 48% (<50: 50%) main 91% proc 91%
+      sK: rc 0 ok y tg32 104.971023 | hcdn 2673 hcup2 2640 mgu 0 rej 0 mode/rm 2/0 rows 2 pl 1 bar 2 | win 0.5s busy 46% (<50: 61%) main 88% proc 88%
+      sI2: rc 0 ok y tg32 98.449948 | hcdn 2673 hcup2 2640 mgu 1320 rej 0 mode/rm 1/0 rows 2 pl 1 bar 2 | win 0.5s busy 46% (<50: 54%) main 87% proc 87%
+      sI1: rc 0 ok y tg32 98.551342 | hcdn 2673 hcup2 2640 mgu 1320 rej 0 mode/rm 1/1 rows 1 pl 1 bar 2 | win 0.5s busy 46% (<50: 58%) main 91% proc 89%
+      sP1: rc 0 ok y tg32 94.618480 | hcdn 2673 hcup2 2640 mgu 1320 rej 0 mode/rm 1/1 rows 1 pl 1 bar 2 | win 0.5s busy 49% (<50: 48%) main 86% proc 87%
+TEST H503 smoke tg32 gfx BAR2: G 94.308406 | K 104.971023 y | I2 98.449948 y | I1 98.551342 y | P1 94.618480 y -> PASS
+   -- phase G 14:19:27 (trip budget reset, max 4)
+   Q0: rc 0 14:20:22 start/end_mC 34125/42000 ram_kB 9062264
+      Q0 (decode -ub 1, plain 8A, BAR2, gfx queue): PPL 14.6316
+   QC: rc 0 14:21:19 start/end_mC 41125/43250 ram_kB 9101748
+      QC: KLD -0.000001 top1 100.000% PPL 14.631633 mgu  -> exact
+   QK: rc 0 14:22:15 start/end_mC 42875/43250 ram_kB 9067268
+      QK: KLD -0.000001 top1 100.000% PPL 14.631633 mgu 0 -> exact
+   QI2: rc 0 14:23:12 start/end_mC 43000/43750 ram_kB 9106064
+      QI2: KLD -0.000001 top1 100.000% PPL 14.631633 mgu 80975 -> exact
+   QI1: rc 0 14:24:07 start/end_mC 43750/43500 ram_kB 9075336
+      QI1: KLD -0.000001 top1 100.000% PPL 14.631633 mgu 80975 -> exact
+   QP1: rc 0 14:25:04 start/end_mC 43500/43750 ram_kB 9086976
+      QP1: KLD -0.000001 top1 100.000% PPL 14.631633 mgu 80975 -> exact
+GATE H503 decode exactness (PPL4 -ub 1, KLD vs gfx base): Q0 14.6316 | ctl exact | K exact I2 exact I1 exact P1 exact (expect exact) | KLD I1 -0.000001 P1 -0.000001
+   -- phase P 14:25:04 (trip budget reset, max 4)
+   pG: rc 0 14:25:48 start/end_mC 43750/39250 ram_kB 8986676
+      pG: tg128 115.192944 sd 5.452656 | mgu  | win 3.5s busy 82% (<50: 7%) main 74% proc 73%
+   pK: rc 0 14:26:31 start/end_mC 39000/37750 ram_kB 9029260
+      pK: tg128 114.340757 sd 4.385564 | mgu 0 | win 3.6s busy 83% (<50: 7%) main 73% proc 73%
+   pI2: rc 0 14:27:13 start/end_mC 37625/37625 ram_kB 9043580
+      pI2: tg128 114.949176 sd 3.098587 | mgu 15400 | win 3.6s busy 82% (<50: 8%) main 72% proc 72%
+   pI1: rc 0 14:27:55 start/end_mC 37250/37625 ram_kB 9023752
+      pI1: tg128 114.879631 sd 3.734167 | mgu 15400 | win 3.5s busy 83% (<50: 7%) main 72% proc 72%
+   pP1: rc 0 14:28:38 start/end_mC 37250/37375 ram_kB 9024940
+      pP1: tg128 112.391692 sd 3.683878 | mgu 15400 | win 3.6s busy 83% (<50: 7%) main 70% proc 70%
+   pGb: rc 0 14:29:21 start/end_mC 36750/36875 ram_kB 8997760
+      pGb: tg128 116.173161 sd 3.879364 | mgu  | win 3.5s busy 83% (<50: 9%) main 75% proc 75%
+   pKb: rc 0 14:30:03 start/end_mC 36750/37500 ram_kB 9012028
+      pKb: tg128 115.740385 sd 2.562767 | mgu 0 | win 3.5s busy 84% (<50: 7%) main 74% proc 74%
+   pI2b: rc 0 14:30:46 start/end_mC 36750/36875 ram_kB 9062756
+      pI2b: tg128 112.435663 sd 5.352368 | mgu 15400 | win 3.7s busy 81% (<50: 8%) main 71% proc 71%
+   pI1b: rc 0 14:31:28 start/end_mC 36500/37500 ram_kB 9026532
+      pI1b: tg128 115.359043 sd 2.948863 | mgu 15400 | win 3.5s busy 83% (<50: 7%) main 72% proc 73%
+   pP1b: rc 0 14:32:10 start/end_mC 37000/37500 ram_kB 9030572
+      pP1b: tg128 112.017812 sd 3.382296 | mgu 15400 | win 3.6s busy 84% (<50: 7%) main 71% proc 71%
+   pGc: rc 0 14:32:52 start/end_mC 37250/37750 ram_kB 9020540
+      pGc: tg128 117.240634 sd 4.708929 | mgu  | win 3.5s busy 83% (<50: 6%) main 75% proc 75%
+   pKc: rc 0 14:33:35 start/end_mC 37500/37750 ram_kB 8995204
+      pKc: tg128 113.924964 sd 3.329599 | mgu 0 | win 3.5s busy 83% (<50: 7%) main 73% proc 73%
+   pI2c: rc 0 14:34:17 start/end_mC 37625/38125 ram_kB 9003452
+      pI2c: tg128 114.671569 sd 3.520806 | mgu 15400 | win 3.5s busy 84% (<50: 6%) main 72% proc 72%
+   pI1c: rc 0 14:34:59 start/end_mC 37875/37750 ram_kB 9053680
+      pI1c: tg128 114.152613 sd 4.413692 | mgu 15400 | win 3.5s busy 83% (<50: 7%) main 72% proc 72%
+   pP1c: rc 0 14:35:42 start/end_mC 37500/37750 ram_kB 9068360
+      pP1c: tg128 111.906162 sd 3.173628 | mgu 15400 | win 3.6s busy 83% (<50: 7%) main 70% proc 70%
+TG128 H503 gfx BAR2 (3 rounds x -r3): G 116.20 | K 114.67 (-1.32%) I2 114.02 (-1.88%) I1 114.80 (-1.20%) P1 112.11 (-3.52%) | best none (adopt >= +1 %, K = keep-only diagnostic)
+   -- phase F 14:35:42 (trip budget reset, max 4)
+   fG: rc 0 14:36:22 start/end_mC 37625/35875 ram_kB 9069868
+   fK: rc 0 14:37:01 start/end_mC 35500/35500 ram_kB 9024576
+   fI2: rc 0 14:37:40 start/end_mC 35000/35500 ram_kB 9046476
+   fI1: rc 0 14:38:20 start/end_mC 35500/35500 ram_kB 9044080
+   fP1: rc 0 14:38:59 start/end_mC 35000/35000 ram_kB 9044072
+PROFILE H503 (perf logger, us/tok): fG GPU 8.76 disp 1277 MMV 931.7 GLU 114.8 MGU 0.0 (n/a/d); fK GPU 8.36 disp 1276 MMV 863.4 GLU 106.1 MGU 0.0 (n/a/d); fI2 GPU 8.23 disp 1196 MMV 0.0 GLU 55.0 MGU 748.8 (18.72/d); fI1 GPU 8.77 disp 1196 MMV 0.0 GLU 60.3 MGU 821.0 (20.52/d); fP1 GPU 8.42 disp 1196 MMV 0.0 GLU 55.7 MGU 974.3 (24.36/d);
+   -- phase B 14:38:59 (trip budget reset, max 4)
+   tGt: rc 0 14:39:39 start/end_mC 34625/35375 ram_kB 9051240
+      tGt: rc 0 tg128 113.825663 | bar/graph 893 | n 128 wall 8.59 ub 4.40 comp 4.26 rec 3.65 fsub 0.09 subm 15.0 sync 4.08 out 4.18 reuse 98% first8 23.71 excess 131.2 | win 1.3s busy 73% (<50: 15%) main 79% proc 78%
+   tKt: rc 0 14:40:19 start/end_mC 35375/35250 ram_kB 9032972
+      tKt: rc 0 tg128 105.836746 | bar/graph 978 | n 128 wall 9.13 ub 4.61 comp 4.48 rec 3.56 fsub 0.09 subm 15.0 sync 4.41 out 4.51 reuse 98% first8 28.71 excess 175.0 | win 1.4s busy 72% (<50: 14%) main 75% proc 75%
+   tI2t: rc 0 14:41:00 start/end_mC 35375/35625 ram_kB 9035096
+      tI2t: rc 0 tg128 108.690947 | bar/graph 938 | n 128 wall 8.79 ub 4.27 comp 4.12 rec 3.49 fsub 0.09 subm 15.0 sync 4.40 out 4.50 reuse 98% first8 26.35 excess 154.3 | win 1.4s busy 72% (<50: 17%) main 78% proc 77%
+   tI1t: rc 0 14:41:40 start/end_mC 35000/35250 ram_kB 9071988
+      tI1t: rc 0 tg128 110.324433 | bar/graph 938 | n 128 wall 8.71 ub 4.15 comp 4.01 rec 3.40 fsub 0.08 subm 15.0 sync 4.46 out 4.56 reuse 98% first8 26.00 excess 150.0 | win 1.3s busy 73% (<50: 18%) main 76% proc 76%
+   tP1t: rc 0 14:42:20 start/end_mC 35000/35625 ram_kB 9042896
+      tP1t: rc 0 tg128 105.982780 | bar/graph 938 | n 128 wall 9.27 ub 4.50 comp 4.36 rec 3.42 fsub 0.09 subm 15.0 sync 4.66 out 4.76 reuse 98% first8 25.52 excess 145.7 | win 1.4s busy 70% (<50: 21%) main 75% proc 75%
+TIMING H503 (VIOLA_TIMING tg128, medians): bar/graph G 893 K 978 I2 938 I1 938 P1 938 | wall/rec/sync ms G 8.59/3.65/4.08 K 9.13/3.56/4.41 I1 8.71/3.40/4.46
+CHAT H503 n128 (-b/-ub 256, 8A, gfx BAR2): plain I  -> none  (n/a) | MA mix24 M  -> none  (n/a) | MA gap n/a
+HEADLINE H503 MGU kit 2/2 (rows/WG + keep-only): T PASS | gate K exact I2 exact I1 exact P1 exact | tg128 G 116.20 | K 114.67 (-1.32%) I2 114.02 (-1.88%) I1 114.80 (-1.20%) P1 112.11 (-3.52%) | best none | MGU us/d I2 18.72 I1 20.52 P1 24.36 vs MMIDVEC 11.65 | GPU ms G 8.76 K 8.36 I1 8.77 | bar/graph G 893 K 978 I1 938 | chat I  ->  M  ->  | target 150
+   w12 known-answer T/P/O g40 chain env after: 128/128 exact OK
+TELEMETRY T start/peak 36/66.0 C | clk min/median/max 500/500/2350 MHz | fan 255
+[gpu end] 14:42:23, fans: 2 216
+[gpu rc 0] 14:42:24, fans: 2 177

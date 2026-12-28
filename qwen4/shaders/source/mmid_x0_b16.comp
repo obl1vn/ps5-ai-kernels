@@ -1,0 +1,78 @@
+#version 460
+// gen_mmid_v4.py H437 B (agent gemm, by obl1vn, GPL-3.0)
+#extension GL_EXT_spirv_intrinsics : require
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#extension GL_EXT_control_flow_attributes : require
+spirv_instruction(extensions = ["SPV_KHR_integer_dot_product"], capabilities = [6018, 6019], id = 4450)
+int sdot(int a, int b, spirv_literal int fmt);
+#define BN 32
+#define BLK 37u
+#define DSC 0.125
+layout(local_size_x = 256) in;
+layout(push_constant) uniform PC { uint K, N, nb01, nb02, a0, ne11, dnb1, dnb2, d0, e0, nsb, pad; } pc;
+layout(binding = 0, std430) readonly buffer BW { uint16_t W[]; };
+layout(binding = 1, std430) readonly buffer BA { uvec4 AQ[]; };
+layout(binding = 2, std430) readonly buffer BS { float AS[]; };
+layout(binding = 3, std430) readonly buffer BL { uint L[]; };
+layout(binding = 4, std430) writeonly buffer BD { float D[]; };
+layout(binding = 12, std430) readonly buffer IQG { uint iqg[]; };
+shared uvec2 sg[512];
+#define SBC 1u
+#define RS ((BLK + 1u) / 2u)
+#define RW (((RS * SBC) & 1u) != 0u ? RS * SBC : RS * SBC + 1u)
+shared uint sw[256u * RW];
+uint lb;
+uint lw(uint j) { return (sw[lb + (j >> 1)] >> ((j & 1u) << 4)) & 0xFFFFu; }
+uint lwb(uint by) { const uint v = lw(by >> 1); return (by & 1u) != 0u ? (v >> 8) : (v & 255u); }
+uint sgn(uint x, uint s4) { const uint lsb = (s4 * 0x00204081u) & 0x01010101u; return (x ^ (lsb * 255u)) + lsb; }
+uint par(uint s7) { return s7 | ((bitCount(s7) & 1u) << 7); }
+void main() {
+    const uint tile = gl_WorkGroupID.y;
+    if (tile >= L[0]) return;
+    const uint li = gl_LocalInvocationIndex;
+    for (uint i = li; i < 512u; i += 256u) sg[i] = uvec2(iqg[3584u + 2u * i], iqg[3584u + 2u * i + 1u]);
+    barrier();
+    const uint s = L[16u + 2u * tile], ec = L[17u + 2u * tile];
+    const uint e = ec & 0xFFFFu, c = ec >> 16;
+    const uint row = gl_WorkGroupID.x * 256u + li;
+    const uint KQ = pc.K >> 4;
+    uint ar[BN];
+    [[unroll]] for (uint t = 0u; t < BN; t++) { const uint en = L[pc.e0 + s + min(t, c - 1u)]; ar[t] = (en >> 8) * pc.ne11 + (pc.ne11 == 1u ? 0u : (en & 255u)); }
+    float acc[BN];
+    [[unroll]] for (uint t = 0u; t < BN; t++) acc[t] = 0.0;
+    const uint wg0 = pc.a0 + e * pc.nb02 + gl_WorkGroupID.x * 256u * pc.nb01;
+    for (uint sb = 0u; sb < pc.nsb; sb++) {
+        if ((sb % SBC) == 0u) {
+            barrier();
+            for (uint i = li; i < 256u * RW; i += 256u) {
+                const uint r = i / RW, dd = i % RW;
+                if (dd >= RS * SBC) continue;
+                const uint cs = dd / RS, d = dd % RS;
+                if (sb + cs < pc.nsb) { const uint gb = wg0 + r * pc.nb01 + (sb + cs) * BLK; sw[i] = uint(W[gb + 2u * d]) | (uint(W[gb + min(2u * d + 1u, BLK - 1u)]) << 16); }
+            }
+            barrier();
+        }
+        lb = li * RW + (sb % SBC) * RS;
+        const float dl = unpackHalf2x16(lw(0u)).x * DSC;
+        float accs[BN];
+        [[unroll]] for (uint t = 0u; t < BN; t++) accs[t] = 0.0;
+        [[dont_unroll]] for (uint q = 0u; q < 16u; q++) {
+            const uint ib = q >> 1, l0 = 2u * (q & 1u), l1 = l0 + 1u;
+            const uint c0 = uint(lw(1u + 2u * q)), c1 = uint(lw(2u + 2u * q));
+            const uvec2 g0 = sg[c0 & 511u], g1 = sg[c1 & 511u];
+            const uint s0 = par(c0 >> 9), s1 = par(c1 >> 9);
+            const float lsf = float(2u * ((lwb(66u + ib) >> (4u * (q & 1u))) & 15u) + 1u);
+            const uint w0 = sgn(g0.x, s0 & 15u), w1 = sgn(g0.y, s0 >> 4), w2 = sgn(g1.x, s1 & 15u), w3 = sgn(g1.y, s1 >> 4);
+            [[unroll]] for (uint t = 0u; t < BN; t++) {
+                const uvec4 a = AQ[ar[t] * KQ + sb * 16u + q];
+                const int ci = sdot(int(w0), int(a.x), 0) + sdot(int(w1), int(a.y), 0) + sdot(int(w2), int(a.z), 0) + sdot(int(w3), int(a.w), 0);
+                accs[t] += float(ci) * lsf;
+            }
+        }
+        [[unroll]] for (uint t = 0u; t < BN; t++) acc[t] += accs[t] * (dl * AS[ar[t] * pc.nsb + sb]);
+    }
+    [[unroll]] for (uint t = 0u; t < BN; t++) {
+        if (t < c) { const uint en = L[pc.e0 + s + t]; D[pc.d0 + (en >> 8) * pc.dnb2 + (en & 255u) * pc.dnb1 + row] = acc[t]; }
+    }
+}

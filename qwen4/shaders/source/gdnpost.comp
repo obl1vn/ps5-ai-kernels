@@ -1,0 +1,46 @@
+#version 450
+// H458 viola gdnpost (agent gemm, by obl1vn, GPL-3.0): Qwen4 GatedDeltaNet DECODE post-step in ONE dispatch.
+//   Replaces RMS_NORM_MUL(128, nv) (ssm_norm gamma) + SIGMOID_MUL(z) per GDN layer. Same formulas and the same reduction
+//   layout as the stock shaders (rms_norm subgroupAdd + sumsh, value = scale * x; value *= gamma; unary sigmoid * value) -> aim bit-exact.
+//   WG h = head h (128 columns, one per thread). dst = [ncols, nh] contiguous.
+#extension GL_EXT_control_flow_attributes : enable
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
+layout(binding = 0) readonly buffer XB { float xin[]; };
+layout(binding = 1) readonly buffer WB { float gw[]; };
+layout(binding = 2) readonly buffer ZB { float zin[]; };
+layout(binding = 3) writeonly buffer DB { float dst[]; };
+layout(push_constant) uniform PC { uint x4; uint w4; uint z4; uint d4; uint xs; uint zs; uint ncols; float eps; } p;
+shared float sumsh[128];
+float op_sigmoid(float x) {
+    return 1.0f / (1.0f + exp(-x));
+}
+void main() {
+    const uint h = gl_WorkGroupID.x;
+    const uint t = gl_LocalInvocationID.x;
+    const float xi = xin[p.x4 + h * p.xs + t];
+    float s = 0.0f;
+    s += xi * xi;
+    s = subgroupAdd(s);
+    if (subgroupElect()) {
+        sumsh[gl_SubgroupID] = s;
+    }
+    barrier();
+    s = 0.0f;
+    if (gl_NumSubgroups <= 4) {
+        [[unroll]] for (uint i = 0; i < gl_NumSubgroups; ++i) {
+            s += sumsh[i];
+        }
+    } else {
+        for (uint i = gl_SubgroupInvocationID; i < gl_NumSubgroups; i += gl_SubgroupSize) {
+            s += sumsh[i];
+        }
+        s = subgroupAdd(s);
+    }
+    const float mean = s / float(p.ncols);
+    const float scale = inversesqrt(mean + p.eps);
+    float v = scale * xi;
+    v *= gw[p.w4 + t];
+    dst[p.d4 + h * p.ncols + t] = op_sigmoid(zin[p.z4 + h * p.zs + t]) * v;
+}
