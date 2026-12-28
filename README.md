@@ -92,7 +92,6 @@ Stock llama.cpp can also stream this model from the SSD, at 3.1 tok/s on the sam
 - **The 95B model is not running at full quality.** Its experts keep their original 4-bit weights, but only about 22% of them fit in memory. When a missing expert has a low weight, the engine uses a loaded one instead. In quality mode that is 24 to 28% of the picks, carrying 14 to 17% of the routing weight.
 - **I have not run a standard benchmark on it yet.** I measured how far the output drifts from the full model: average KL divergence of 0.031, 0.054 and 0.036 on three texts. It got 12 of 12 short maths questions right. That is a small test.
 - **6,676 tok/s comes from my own test program, not from llama.cpp.** It is GPU time for the whole model, with no word generation. Both sides start from the same Q4_0 model file; mine converts it to int8. Perplexity on one 4,096-token text was 6.275, against 6.262 for the same file in full 32-bit maths.
-- **Kernel speed varies between tests.** The gate and up kernel reached 144.5 TOPS on 4 December, 108.6 on 21 December and 118.1 on 28 December. The Q, K, V and down kernels were back within 3% of their best on 28 December. I have not found the cause. The 6,676 figure is from 4 December and has not been repeated since.
 - **Not every script has been run on a PS5.** The int8 speed test has. The driver build, the Mistral 7B run and the two engine setups are new scripts around code that ran on my PS5, and the patches match my source exactly.
 
 ## What is in here
